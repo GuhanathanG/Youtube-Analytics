@@ -165,3 +165,18 @@ export async function modelRuns(): Promise<ModelRun[]> {
       note: (r.note as string) ?? null }));
   } catch { return []; } // table appears with the first recorded run
 }
+
+export type ReaderLive = { seen: number; used: number; compared: number; agreement: number | null };
+
+/** The Pulse Reader on new comments (last 14 days): answers recorded, answers used, and how often its confident
+ * answers agree with the cloud AI once the AI has read the same comments. */
+export async function readerLive(threshold: number | null): Promise<ReaderLive | null> {
+  try {
+    const [r] = await sql()`select count(*)::int as seen, count(*) filter (where sentiment_source = 'reader' or analyzer = 'pulse-reader')::int as used,
+        count(*) filter (where reader_conf >= ${threshold ?? 2} and sentiment_source = 'ai')::int as compared,
+        count(*) filter (where reader_conf >= ${threshold ?? 2} and sentiment_source = 'ai' and reader_mood = sentiment)::int as agree
+      from comments where reader_mood is not null and published_at >= (now() at time zone 'utc') - interval '14 days'`;
+    if (!r) return null;
+    return { seen: r.seen, used: r.used, compared: r.compared, agreement: r.compared ? r.agree / r.compared : null };
+  } catch { return null; } // the columns appear with the first run that records answers
+}

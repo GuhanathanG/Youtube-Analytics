@@ -101,7 +101,7 @@ jobs:
         if: steps.alive.outputs.alive != '1' && (steps.pending.outputs.count != '0' || steps.pending.outputs.topics == '1')
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements-ai.txt
+          pip install -r requirements-ai.txt "onnxruntime>=1.18"   # onnxruntime: our own Pulse Reader on new comments
 
       - name: Cache the AI models
         if: steps.alive.outputs.alive != '1' && (steps.pending.outputs.count != '0' || steps.pending.outputs.topics == '1')
@@ -110,6 +110,19 @@ jobs:
           path: ~/.cache/huggingface
           key: hf-${{ env.SENTIMENT_MODEL }}-emo-minilm-v1
           restore-keys: hf-${{ env.SENTIMENT_MODEL }}
+
+      - name: Which Pulse Reader is in use (for its cache)
+        if: steps.alive.outputs.alive != '1' && (steps.pending.outputs.count != '0')
+        id: reader
+        continue-on-error: true
+        run: echo "sha=$(python -m ytanalytics reader-status | python -c "import sys,json; print((json.load(sys.stdin).get('sha256') or 'none')[:16])")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache our Pulse Reader
+        if: steps.alive.outputs.alive != '1' && (steps.pending.outputs.count != '0') && steps.reader.outputs.sha != 'none' && steps.reader.outputs.sha != ''
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pulse-reader
+          key: pulse-reader-${{ steps.reader.outputs.sha }}
 
       - name: Sentiment and language for every new comment
         if: steps.alive.outputs.alive != '1' && (steps.pending.outputs.count != '0')

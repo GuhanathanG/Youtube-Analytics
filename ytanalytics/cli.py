@@ -24,7 +24,7 @@ import time
 from sqlalchemy import func, select
 
 from .config import Settings
-from .db import Channel, Comment, Video, init_db, make_engine, make_session_factory
+from .db import Channel, Comment, Video, init_db, make_engine, make_session_factory, utcnow
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -169,7 +169,32 @@ def main(argv: list[str] | None = None) -> int:
             from .tanglish import load_head
 
             head = load_head(session)  # our own Tanglish-aware model (E5), when it beat the default one
-            n = analyze_pending(session, settings, classifier=head, limit=args.limit)
+            reader, status = None, {"live": False, "reason": "off"}
+            if os.environ.get("READER_LIVE", "1") == "1":  # our own Pulse Reader on new comments, with a live check
+                try:
+                    from .health import send_telegram
+                    from .reader import PulseReader, live_check, load_record
+
+                    rec = load_record(session)
+                    if rec:
+                        status = live_check(session)
+                        reader = PulseReader(rec)
+                        if not status["live"]:
+                            from sqlalchemy import text as _t
+
+                            key = f"reader-live-off:{utcnow():%Y-%m-%d}"
+                            hit = session.execute(_t("insert into alerts (kind, key, title, body, link) values ('health', :k, :t, :b, '/lab') "
+                                                     "on conflict (key) do nothing returning id"),
+                                                  {"k": key, "t": "Pulse Reader paused on new comments", "b": status["reason"]}).first()
+                            session.commit()
+                            if hit:
+                                send_telegram(f"Pulse Reader paused on new comments: {status['reason']}")
+                except Exception as e:  # noqa: BLE001  (the basic mood model carries on without it)
+                    session.rollback()
+                    reader = None
+                    status = {"live": False, "reason": f"not loaded: {str(e).splitlines()[0][:150]}"}
+            print(f"Pulse Reader on new comments: {'used when confident' if reader and status['live'] else 'recording only' if reader else 'off'} ({status['reason']})")
+            n = analyze_pending(session, settings, classifier=head, limit=args.limit, reader=reader, reader_live=bool(reader and status["live"]))
             print(f"Analyzed {n} comments.")
         elif args.cmd == "ai":
             from .ai import run_ai
@@ -387,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
             from .reader import load_record
 
             rec = load_record(session) or {}
-            print(json.dumps({"url": rec.get("url"), "thresholds": rec.get("thresholds"), "metrics": rec.get("metrics")}, default=str))
+            print(json.dumps({"url": rec.get("url"), "sha256": rec.get("sha256"), "thresholds": rec.get("thresholds"), "metrics": rec.get("metrics")}, default=str))
         elif args.cmd == "reader-save":
             from pathlib import Path
 

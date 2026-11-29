@@ -120,3 +120,79 @@ def test_rare_flags_must_beat_always_no():
     assert res["spam"]["floor"] >= 0.98
     assert res["spam"]["threshold"] is None or res["spam"]["agreement"] >= res["spam"]["floor"]
     assert set(FLAGS) <= set(res)
+
+
+def test_reader_runs_alongside_the_basic_model_and_is_checked_live():
+    from datetime import datetime, timedelta
+
+    from sqlalchemy import select
+
+    from ytanalytics.config import Settings
+    from ytanalytics.db import Channel, Comment, Video, init_db, make_engine, make_session_factory, utcnow
+    from ytanalytics.reader import live_check
+    from ytanalytics.sentiment import analyze_pending
+
+    eng = make_engine("sqlite://")
+    init_db(eng)
+    with make_session_factory(eng)() as s:
+        s.add(Channel(id="UC1", title="c", active=True))
+        s.commit()
+        s.add(Video(id="v1", channel_id="UC1", title="v", published_at=datetime(2026, 11, 1)))
+        s.commit()
+        for i in range(4):
+            s.add(Comment(id=f"c{i}", video_id="v1", channel_id="UC1", text=f"text {i}", published_at=utcnow() - timedelta(hours=i)))
+        s.commit()
+
+        class Basic:
+            name = "basic"
+
+            def __call__(self, texts):
+                return [{"neutral": 0.9, "positive": 0.05, "negative": 0.05} for _ in texts]
+
+        class Reader:
+            def __call__(self, texts):
+                return [{"sentiment": "positive", "score": 0.8, "conf": {"mood": 0.95 if t.endswith(("0", "1")) else 0.4}} for t in texts]
+
+            def trusted(self, p):
+                return {"sentiment": p["sentiment"]} if p["conf"]["mood"] >= 0.7 else {}
+
+        analyze_pending(s, Settings.from_env(), classifier=Basic(), reader=Reader(), reader_live=True)
+        rows = {c.id: c for c in s.scalars(select(Comment))}
+        assert rows["c0"].sentiment == "positive" and rows["c0"].sentiment_source == "reader"  # confident: used
+        assert rows["c2"].sentiment == "neutral" and rows["c2"].reader_mood == "positive"  # unsure: recorded only
+        assert all(r.reader_conf is not None for r in rows.values())
+        # No published reader record in this database: the live check says so instead of failing.
+        assert live_check(s)["live"] is False
+
+
+def test_live_check_pauses_the_reader_when_it_stops_agreeing():
+    import json
+    from datetime import datetime, timedelta
+
+    from sqlalchemy import text
+
+    from ytanalytics.db import Channel, Comment, Video, init_db, make_engine, make_session_factory, utcnow
+    from ytanalytics.reader import live_check
+    from ytanalytics.tanglish import ensure_table
+
+    eng = make_engine("sqlite://")
+    init_db(eng)
+    with make_session_factory(eng)() as s:
+        ensure_table(s)
+        s.execute(text("insert into local_models (name, trained_at, metrics, payload) values ('pulse-reader', :t, '{}', :p)"),
+                  {"t": utcnow(), "p": json.dumps({"url": "x", "sha256": "y", "thresholds": {"mood": 0.7}})})
+        s.add(Channel(id="UC1", title="c", active=True))
+        s.commit()
+        s.add(Video(id="v1", channel_id="UC1", title="v", published_at=datetime(2026, 11, 1)))
+        s.commit()
+        for i in range(10):  # the cloud AI read them: 9 agree, 1 doesn't
+            s.add(Comment(id=f"c{i}", video_id="v1", channel_id="UC1", text="x", published_at=utcnow() - timedelta(days=1),
+                          reader_mood="positive", reader_conf=0.9, sentiment="positive" if i < 9 else "negative", sentiment_source="ai"))
+        s.commit()
+        assert live_check(s, min_n=50)["live"] is True  # too few compared yet: keep checking
+        ok = live_check(s, min_n=5)
+        assert ok["live"] is True and ok["agreement"] == 0.9
+        s.execute(text("update comments set sentiment = 'neutral' where id in ('c0', 'c1')"))
+        s.commit()
+        bad = live_check(s, min_n=5)
+        assert bad["live"] is False and "not used" in bad["reason"]  # 70% < 85%

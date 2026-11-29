@@ -29,6 +29,7 @@ import os
 import random
 import tarfile
 import time
+from datetime import timedelta
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,6 +37,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .ai import ASPECTS, EMOTIONS
+from .db import utcnow
 
 log = logging.getLogger(__name__)
 
@@ -550,3 +552,32 @@ def due(session: Session, min_new: int | None = None) -> tuple[bool, str]:
     if new >= min_new:
         return True, f"{new:,} more comments read by the cloud AI since the last model: training"
     return False, f"only {new:,} new AI-read comments since the last model (needs {min_new:,}): skipped today"
+
+
+LIVE_MIN_AGREEMENT = float(os.environ.get("READER_LIVE_MIN", "0.85"))
+
+
+def live_check(session: Session, days: int = 14, min_n: int = 200) -> dict:
+    """How the Pulse Reader's confident mood answers on new comments compare with the cloud AI's, once the AI has
+    read the same comments (last `days` days). `live` is False when it agrees less than LIVE_MIN_AGREEMENT."""
+    rec = load_record(session)
+    th = ((rec or {}).get("thresholds") or {}).get("mood")
+    if not rec or th is None:
+        return {"live": False, "reason": "no Pulse Reader with a trusted mood bar yet", "n": 0}
+    try:
+        row = session.execute(text("""select count(*) as n, sum(case when reader_mood = sentiment then 1 else 0 end) as agree
+            from comments
+            where reader_mood is not null and reader_conf >= :th and sentiment_source = 'ai'
+              and published_at >= :since"""), {"th": th, "since": utcnow() - timedelta(days=days)}).first()
+        allrow = session.execute(text("""select count(*) from comments where reader_mood is not null and published_at >= :since"""),
+                                 {"since": utcnow() - timedelta(days=days)}).scalar() or 0
+    except Exception as e:  # noqa: BLE001  (columns not there yet)
+        session.rollback()
+        return {"live": True, "reason": f"no live record yet ({str(e).splitlines()[0][:80]})", "n": 0}
+    n, agree = int(row[0] or 0), int(row[1] or 0)
+    out = {"n": n, "agreement": round(agree / n, 4) if n else None, "seen": int(allrow), "threshold": th, "days": days}
+    if n < min_n:
+        return out | {"live": True, "reason": f"checking: {n} of {min_n} confident answers compared so far"}
+    ok = agree / n >= LIVE_MIN_AGREEMENT
+    return out | {"live": ok, "reason": f"agrees with the cloud AI on {agree / n:.0%} of {n} confident answers"
+                  + ("" if ok else f" (below {LIVE_MIN_AGREEMENT:.0%}: answers recorded but not used)")}

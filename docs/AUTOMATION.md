@@ -12,6 +12,14 @@ Nothing below needs a button press. All of it runs on free plans (public GitHub 
 | Pulse Reader | reader.yml | Wed + Sun nights | retrains when 2,000+ new comments were read by the cloud AI; switches only if it is not worse |
 | Pulse Analyst | analyst.yml | nightly check | trains on Kaggle when there is no model yet or 10%+ more examples; needs a phone-verified Kaggle account |
 
+## Our own comment model on new comments (with a live check)
+
+The sync's mood step runs the Pulse Reader beside the basic mood model on every new comment. Its answer and
+confidence are always stored (`reader_mood`, `reader_conf`). Its answer replaces the basic one only where it clears
+its trusted bar. When the cloud AI later reads the same comments, the two answers are compared. If the confident
+answers agree under 85% over 14 days (at least 200 compared), it keeps recording but stops being used, and sends one
+alert a day. The Model Lab shows the live numbers. Switch it off with `READER_LIVE=0`.
+
 ## Our own writing model at work
 
 When every free cloud AI model is out for now, the sync's AI step leaves a marker and the next step runs the
