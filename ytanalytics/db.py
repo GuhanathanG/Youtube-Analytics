@@ -159,6 +159,10 @@ class Comment(Base):
     # Filled in by the AI (LLM) pass. When present, `sentiment` above holds the AI's label
     # and `sentiment_source` is "ai"; otherwise it is "model" (the local classifier).
     sentiment_source: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # Our own Pulse Reader's mood guess for new comments, always kept (used only when confident and while it keeps
+    # agreeing with the cloud AI): the live check compares it with the AI's label once the AI has read the comment.
+    reader_mood: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    reader_conf: Mapped[float | None] = mapped_column(Float, nullable=True)
     emotion: Mapped[str | None] = mapped_column(String(20), nullable=True)
     is_question: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     is_suggestion: Mapped[bool | None] = mapped_column(Boolean, nullable=True)

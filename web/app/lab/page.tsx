@@ -1,7 +1,7 @@
 import { within } from "@/lib/cache";
 import { ago, compact } from "@/lib/format";
 import { workflowRuns, githubConfigured, type LabRun } from "@/lib/github";
-import { TRAINERS, analystModel, modelRuns, engineModels, readerModel, tanglishModel, trainingData, type EngineScore, type ReaderTask } from "@/lib/lab";
+import { TRAINERS, analystModel, modelRuns, readerLive, engineModels, readerModel, tanglishModel, trainingData, type EngineScore, type ReaderTask } from "@/lib/lab";
 import { TrainButton } from "./LabControls";
 import { LiveTraining } from "./LiveTraining";
 import { ScoreHistory } from "./ScoreHistory";
@@ -50,6 +50,7 @@ export default async function LabPage() {
   ]);
   const [channelRuns, analystRuns, analyst, history] = await Promise.all([within(workflowRuns(TRAINERS.channels.file, 3), 6000, null),
     within(workflowRuns(TRAINERS.analyst.file, 3), 6000, null), within(analystModel(), 6000, null), within(modelRuns(), 6000, [])]);
+  const live = reader ? await within(readerLive(reader.thresholds.mood ?? null), 6000, null) : null;
   const canStart = githubConfigured();
   return (
     <>
@@ -85,6 +86,15 @@ export default async function LabPage() {
                 <span>Trained {ago(reader.trainedAt)}</span><span>{compact(reader.trainRows)} comments learned from</span>
                 <span>{compact(reader.testRows)} held out</span>{reader.release && <span>release {reader.release}</span>}
               </div>
+              {live && live.seen > 0 && (
+                <p className="mt-4 text-[13.5px] text-ink-2" data-reader-live>
+                  <span className="mono" style={{ fontSize: 10.5, color: "var(--cyan)" }}>Live on new comments · 14 days</span><br />
+                  Read {compact(live.seen)} new comments; its own mood answer was used on {compact(live.used)} (only where it was confident).{" "}
+                  {live.agreement != null
+                    ? <>Where the cloud AI later read the same comments, its confident answers agreed on <b>{Math.round(live.agreement * 100)}%</b> of {compact(live.compared)}. Below 85% it pauses itself and alerts you.</>
+                    : <>The check against the cloud AI starts as the AI reads the same comments.</>}
+                </p>
+              )}
               <table className="mt-4 w-full text-[13.5px]">
                 <thead><tr className="text-left">{["Label", "Agrees with cloud AI", "Trusted share", "At agreement"].map((h) => <th key={h} className="mono py-1.5 pr-3 font-normal" style={{ fontSize: 10 }}>{h}</th>)}</tr></thead>
                 <tbody>

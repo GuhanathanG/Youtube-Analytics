@@ -183,6 +183,8 @@ def analyze_pending(
     classifier: Classifier | None = None,
     classifier_factory: Callable[[], Classifier] | None = None,
     limit: int | None = None,
+    reader=None,
+    reader_live: bool = False,
 ) -> int:
     """Label every comment that has not been analyzed yet. Returns how many were done."""
     deadline = time.monotonic() + settings.max_run_minutes * 60
@@ -209,11 +211,17 @@ def analyze_pending(
                 classifier = (classifier_factory or (lambda: HFClassifier(settings.sentiment_model)))()
             texts = [_clean(r.text) for r in rows]
             probs = classifier(texts)
+            preds = None
+            if reader is not None:
+                try:
+                    preds = reader(texts)
+                except Exception as e:  # noqa: BLE001  (never let our own model stop the analysis)
+                    log.warning("Pulse Reader skipped for this batch: %s", str(e).splitlines()[0][:200])
             now = utcnow()
             updates = []
-            for r, p in zip(rows, probs):
+            for i, (r, p) in enumerate(zip(rows, probs)):
                 label, conf, value = summarize_probs(p)
-                updates.append({
+                row = {
                     "id": r.id,
                     "language": detect_language(r.text),
                     "sentiment": label,
@@ -222,7 +230,15 @@ def analyze_pending(
                     "analyzed_at": now,
                     "analyzer": classifier.name,
                     "sentiment_source": "model",
-                })
+                }
+                if preds is not None:
+                    pr = preds[i]
+                    row["reader_mood"], row["reader_conf"] = pr["sentiment"], round(pr["conf"]["mood"], 4)
+                    if reader_live and "sentiment" in reader.trusted(pr):  # confident: our model's answer is used
+                        row.update({"sentiment": pr["sentiment"], "sentiment_score": round(pr["conf"]["mood"], 4),
+                                    "sentiment_value": round(pr["score"], 4), "analyzer": "pulse-reader",
+                                    "sentiment_source": "reader"})
+                updates.append(row)
             # Bulk update by primary key: batched into few round trips on Postgres.
             session.execute(update(Comment), updates)
             session.commit()
