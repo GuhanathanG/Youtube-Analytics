@@ -76,14 +76,21 @@ jobs:
             R=$(kaggle/collect.sh "$U" "pulse-analyst-${{ github.run_number }}-prev"); echo "collect: $R"
           fi
           echo "busy=0" >> "$GITHUB_OUTPUT"
-      - name: Build the training pairs
+      - name: Worth rebuilding the training pairs?
         if: steps.prev.outputs.busy != '1'
+        id: quick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.triggering_actor }}" != "github-actions[bot]" ]; then Q=1; else Q=$(python -m ytanalytics analyst-due-quick); fi
+          echo "due=$Q" >> "$GITHUB_OUTPUT"
+          [ "$Q" = "1" ] || python -m ytanalytics progress analyst x --done --note "Skipped: not enough new insights since the last model"
+      - name: Build the training pairs
+        if: steps.prev.outputs.busy != '1' && steps.quick.outputs.due == '1'
         run: |
           python -m ytanalytics progress analyst "building training pairs from the cloud AI's video insights"
           python -m ytanalytics analyst-export --out analyst-data
           cat analyst-data/counts.json
       - name: Enough new examples to retrain?
-        if: steps.prev.outputs.busy != '1'
+        if: steps.prev.outputs.busy != '1' && steps.quick.outputs.due == '1'
         id: due
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.triggering_actor }}" != "github-actions[bot]" ]; then D=1; else D=$(python -m ytanalytics analyst-due --out analyst-data); fi

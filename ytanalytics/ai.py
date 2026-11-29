@@ -259,7 +259,9 @@ class AIRunner:
         if not counts:
             return []
         latest = {}
-        for ins in self.s.scalars(select(Insight).where(Insight.scope == "video")).all():
+        # Only the columns needed to decide (not the insight text): this runs every 30 minutes.
+        for ins in self.s.execute(select(Insight.target_id, Insight.created_at, Insight.comment_count, Insight.model)
+                                  .where(Insight.scope == "video")).all():
             if ins.target_id not in latest or ins.created_at > latest[ins.target_id].created_at:
                 latest[ins.target_id] = ins
         due = []

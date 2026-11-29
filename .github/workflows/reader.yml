@@ -7,7 +7,7 @@ name: Pulse Reader (our own comment model)
 # ytanalytics/reader.py and docs/RESEARCH_API_INDEPENDENCE.md.
 on:
   schedule:
-    - cron: "17 21 * * *"   # nightly, 02:47 India time; skips itself unless 2,000+ new comments were read by the cloud AI
+    - cron: "17 21 * * 2,6"   # Wed and Sun 02:47 India time (each run reads ~50k comments from the main database: Supabase egress); skips itself unless 2,000+ new labels
   workflow_dispatch:
     inputs:
       max_train:

@@ -97,3 +97,22 @@ def due(session: Session, counts: dict) -> tuple[bool, str]:
     if now > before and (now - before) >= before * MIN_GROWTH - 1e-9:
         return True, f"{now} examples vs {before} last time: training"
     return False, f"only {now - before} new examples since the last model ({before}): skipped until there are {int(before * MIN_GROWTH) + 1}+ new"
+
+
+def due_quick(session: Session) -> tuple[bool, str]:
+    """A cheap check before rebuilding the training pairs (which reads thousands of comments): are there clearly
+    enough new cloud-AI video insights since the model in use? One count query."""
+    try:
+        n = session.execute(text("select count(distinct target_id) from insights where scope = 'video' "
+                                 "and coalesce(model, '') not like 'rules%' and coalesce(model, '') not like 'local/%'")).scalar() or 0
+        row = session.execute(text("select metrics from local_models where name = :n"), {"n": NAME}).first()
+    except Exception:  # noqa: BLE001
+        session.rollback()
+        return True, "couldn't check: building the pairs to decide"
+    if row is None:
+        return True, f"no Pulse Analyst yet ({n} insights)"
+    m = json.loads(row[0] or "{}")
+    before = int(m.get("insights_seen") or round(int(m.get("train_pairs", 0)) / 0.81))  # ~81% of insights become training pairs
+    if n >= before * (1 + MIN_GROWTH):
+        return True, f"{n} video insights vs ~{before} last time: building the pairs"
+    return False, f"only {n} video insights vs ~{before} last time: skipped without rebuilding the pairs"

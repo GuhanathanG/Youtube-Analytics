@@ -24,7 +24,9 @@ function makeClient() {
     // Supabase's transaction pooler (port 6543) does not support prepared statements.
     prepare: false,
     max: CONNECTIONS, // see SLOTS below: always more connections than queries running at once          // a few connections per server copy (transaction pooler, made for this) …
-    idle_timeout: 5, // … released quickly when idle
+    idle_timeout: 60, // … kept a minute when idle: every new connection costs a TLS handshake (egress counts on Supabase's free plan)
+    // Don't download Postgres's type catalogue on every new connection (~400 rows each time; 45,821 times in 20 days).
+    fetch_types: false,
     connect_timeout: 15,
     ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require",
     // Timestamps are stored as UTC without a zone; keep them as ISO strings.

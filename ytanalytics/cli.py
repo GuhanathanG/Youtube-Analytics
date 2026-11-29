@@ -90,6 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--done", action="store_true")
     ap.add_argument("--failed", action="store_true")
     sub.add_parser("watchdog", help="start skipped or failed scheduled jobs (training included) and keep schedules switched on")
+    sub.add_parser("analyst-due-quick", help="print 1 if the Pulse Analyst may be due (one count query), else 0")
     ak = sub.add_parser("analyst-known", help="exit 0 if these Pulse Analyst results are the ones already recorded")
     ak.add_argument("--out", default="analyst-out")
     ad = sub.add_parser("analyst-due", help="print 1 if there are enough new examples to retrain the Pulse Analyst, else 0")
@@ -338,6 +339,12 @@ def main(argv: list[str] | None = None) -> int:
             from .watchdog import run as watchdog_run
 
             print("\n".join(watchdog_run(session)))
+        elif args.cmd == "analyst-due-quick":
+            from .analyst import due_quick
+
+            ok, why = due_quick(session)
+            print(why, file=sys.stderr)
+            print(1 if ok else 0)
         elif args.cmd == "analyst-known":
             from pathlib import Path
 
