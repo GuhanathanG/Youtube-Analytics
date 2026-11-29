@@ -6,6 +6,7 @@ One entry per day, newest at the bottom. Plan: `docs/TEST_PLAN.md`.
 |---|---|---|---|---|---|---|---|
 | 0 | 27 Nov | Live check built | All green | Reader 0.736 (best), Creator YT 60.8% vs 60.0% | — | — | Baseline recorded |
 | 1 | Sat 28 Nov | 56/70 (median 4.9 s) | All green (sync 37/37) | Reader **0.742** (new best, adopted); Creator YT 59.7% vs 59.3% guess | Ask AI ignored "this week"; reel duration "0:94"; Instagram 403s; Analytics React #418; 2 video pages ~22 s | 6 small fixes (below) | Ask AI answered "this week" with a 2022 comment: a creator would act on stale news |
+| 2 | Sun 29 Nov | 70 pages + scenario (manual run: schedule delayed) | All green (sync 38/38) | Reader 0.740 (kept 0.742); Tanglish **0.699 now in use**; Creator IG 60.9% vs 50.0% guess; YT 59.4% vs 58.6% | **Supabase egress 11.95 GB of 5.5 GB**; 95 old videos' comments never downloaded; reader rarely reached new comments | Egress cuts; reader live + shadow check | The data plan, not features, is the main risk to keeping it free |
 
 ### Day 1 · Sat 28 Nov · Kavya (phone) + Arun (desktop) · deep dive: Platforms
 
@@ -49,4 +50,48 @@ count (above 100% because replies are counted too). No uploads missed.
 
 **Customer insight:** Kavya trusts the numbers: they match YouTube to the digit. But she would have acted on Ask AI's
 "this week" answer and been wrong, so dates matter as much as accuracy.
+
+### Day 2 · Sun 29 Nov · Arun (desktop) · deep dive: Models + the week
+
+**The urgent issue: Supabase egress.**
+- The free plan's egress hit 11.95 GB of 5.5 GB. Supabase restricts the project from 1 Dec unless usage drops or the plan is upgraded.
+- Causes, from `pg_stat_statements`:
+  - 148k new connections (the website dropped idle connections after 5 s);
+  - 45k type-catalogue downloads;
+  - the 30-minute insight check loading every insight's text;
+  - the nightly writing-model check rebuilding all its pairs;
+  - the nightly reader reading ~54k comments.
+- Fixed in PR 121 (counters reset 07:37 UTC to measure the effect).
+- The owner's options: stay and accept a block until the billing reset, move the main database to Neon, or an Oracle free server. Waiting for the reset date.
+
+**Models (score history):**
+- Pulse Reader: 72.4 → 73.3 → 73.6 → **74.2** → 74.0 (kept 74.2).
+- Tanglish head: **69.9%**, beating the general mood model (67.9%), so it's now in use.
+- Creator Instagram: 53 → 51 → 56 → 60 → **61%** (guess 50%).
+- Creator YouTube: flat at ~59–61%, about 1 point over the guess. Ranking fell from 0.20 to 0.15.
+- Pulse Analyst: waiting for 10% more insights.
+
+**Comment coverage:**
+- Main database: 0 pending mood or AI reading on every channel.
+- Archive: mood 100%. Cloud-AI deep reading is 38% (Ram With Jaanu) and 52% (Keerthi), with ~745k waiting at ~3,000 a day, limited by free AI quota.
+- **95 Ram With Jaanu videos (Jan 2019 – Jun 2020) never had their comments downloaded (~138,700 comments).** They're marked done, but 0 are stored.
+- Instagram comments are partial by design (2–3%). Rival comments aren't collected.
+
+**Deployed:**
+- The Pulse Reader is live on new comments (PR 122): its answer is used when confident, with a live check against the cloud AI and a self-pause under 85%.
+- Finding: the website's live engine has the cloud AI read new comments within minutes, so the reader rarely gets a fallback turn. A shadow check was added (archive-read, 4×/day: up to 400 AI-read new comments, answers recorded only) so agreement is measured daily.
+
+### Week 1 summary (27–29 Nov)
+- **Trust:** numbers match YouTube to the digit. Comment mood is reliable (10/10 spot-checked). Insights are good (4/5).
+- **Most useful:** video pages (first-hours performance, forecast range), comment search and filters, Instagram freshness.
+- **Least useful / wrong:**
+  - Ask AI ignored time words (fixed);
+  - video pages show three different forecasts;
+  - YouTube predictions barely beat a guess.
+- **Reliability:** all jobs green. GitHub's schedule delays the morning check (the watchdog now covers it).
+- **Cost:** ₹0 so far, but Supabase egress is over the free plan. **Decision needed from the owner:** the reset date, or move to Neon.
+- **Fixes this week:** 12 small fixes over 4 PRs (#120–#122 plus the Day 0 setup).
+
+### Pending actions
+- [ ] **After the Supabase billing reset** (date from the owner): mark the 95 Ram With Jaanu videos for re-download (`update videos set comments_backfilled = false where …`). The 30-minute syncs then fetch ~138,700 comments over a few days (~1,400 quota units). Confirm the channel reaches ~100% collected.
 

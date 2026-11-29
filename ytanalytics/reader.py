@@ -581,3 +581,18 @@ def live_check(session: Session, days: int = 14, min_n: int = 200) -> dict:
     ok = agree / n >= LIVE_MIN_AGREEMENT
     return out | {"live": ok, "reason": f"agrees with the cloud AI on {agree / n:.0%} of {n} confident answers"
                   + ("" if ok else f" (below {LIVE_MIN_AGREEMENT:.0%}: answers recorded but not used)")}
+
+
+def shadow(session: Session, reader, limit: int = 400, days: int = 7) -> dict:
+    """Live check without waiting for a fallback: the Pulse Reader also answers (recorded only, never shown) on new
+    comments the cloud AI has already read, so its agreement with the AI is measured every day."""
+    rows = session.execute(text("""select id, text from comments where reader_mood is null and sentiment_source = 'ai'
+        and published_at >= :since order by published_at desc limit :n"""), {"since": utcnow() - timedelta(days=days), "n": limit}).all()
+    if not rows:
+        return {"shadowed": 0}
+    preds = reader([r.text or "" for r in rows])
+    for r, p in zip(rows, preds):
+        session.execute(text("update comments set reader_mood = :m, reader_conf = :c where id = :i"),
+                        {"m": p["sentiment"], "c": round(p["conf"]["mood"], 4), "i": r.id})
+    session.commit()
+    return {"shadowed": len(rows)} | {k: v for k, v in live_check(session).items() if k in ("agreement", "n", "reason")}
