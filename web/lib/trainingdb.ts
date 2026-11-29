@@ -27,7 +27,7 @@ export async function trainingDb(): Promise<ReturnType<typeof postgres> | null> 
   if (!url) return null;
   if (globalThis.__pgTraining?.url !== url) {
     globalThis.__pgTraining = { url, db: postgres(url, {
-      prepare: false, max: 2, idle_timeout: 60, connect_timeout: 15, fetch_types: false,
+      prepare: false, max: 2, idle_timeout: 60, connect_timeout: 15,
       ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require",
       // Dates come back as text, like the main database client (the site's date helpers expect strings).
       types: { date: { to: 1184, from: [1082, 1083, 1114, 1184], serialize: (x: string) => x, parse: (x: string) => x } },
