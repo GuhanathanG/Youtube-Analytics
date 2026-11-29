@@ -100,6 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     aw.add_argument("--until", type=float, default=None, help="stop by this unix time")
     sub.add_parser("analyst-waiting", help="videos waiting for an insight that our own writer could write (0 = nothing to do)")
     sub.add_parser("analyst-sha", help="the Pulse Analyst in use (sha256), for caching its file")
+    sub.add_parser("reader-shadow", help="our Pulse Reader also answers on new comments the cloud AI read (recorded only) for the live check")
     sub.add_parser("reader-due", help="print 1 if there are enough new AI-read comments to retrain the Pulse Reader, else 0")
     sub.add_parser("reader-status", help="the Pulse Reader in use: download URL and held-out results")
     rs = sub.add_parser("reader-save", help="record a published Pulse Reader (download URL + metrics) for the analyse step")
@@ -402,6 +403,11 @@ def main(argv: list[str] | None = None) -> int:
             from .analyst_local import record
 
             print((record(session) or {}).get("sha256", "none"))
+        elif args.cmd == "reader-shadow":
+            from .reader import PulseReader, load_record, shadow
+
+            rec = load_record(session)
+            print(json.dumps(shadow(session, PulseReader(rec)) if rec else {"shadowed": 0, "reason": "no Pulse Reader yet"}, default=str))
         elif args.cmd == "reader-due":
             from .reader import due as reader_due
 

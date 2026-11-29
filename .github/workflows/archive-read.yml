@@ -63,6 +63,10 @@ jobs:
         with:
           path: ~/.cache/huggingface
           key: hf-models-archive-v1
+      - name: Pulse Reader live check - also answers on new comments the cloud AI read (recorded only)
+        if: matrix.shard == 0
+        continue-on-error: true
+        run: python -m ytanalytics reader-shadow
       - name: Read archived comments (local pass on reader 0, then the AI pass on every reader)
         run: |
           ONLY=""; [ "${{ matrix.shard }}" != "0" ] && ONLY="--only ai"

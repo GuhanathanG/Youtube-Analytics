@@ -196,3 +196,23 @@ def test_live_check_pauses_the_reader_when_it_stops_agreeing():
         s.commit()
         bad = live_check(s, min_n=5)
         assert bad["live"] is False and "not used" in bad["reason"]  # 70% < 85%
+
+
+def test_shadow_records_answers_on_ai_read_comments():
+    from datetime import datetime, timedelta
+
+    from ytanalytics.db import Channel, Comment, Video, init_db, make_engine, make_session_factory, utcnow
+    from ytanalytics.reader import shadow
+
+    eng = make_engine("sqlite://")
+    init_db(eng)
+    with make_session_factory(eng)() as s:
+        s.add(Channel(id="UC1", title="c", active=True))
+        s.commit()
+        s.add(Video(id="v1", channel_id="UC1", title="v", published_at=datetime(2026, 11, 1)))
+        s.commit()
+        s.add(Comment(id="a", video_id="v1", channel_id="UC1", text="super", published_at=utcnow(), sentiment="positive", sentiment_source="ai"))
+        s.add(Comment(id="b", video_id="v1", channel_id="UC1", text="old", published_at=utcnow() - timedelta(days=30), sentiment_source="ai"))
+        s.commit()
+        out = shadow(s, lambda texts: [{"sentiment": "positive", "conf": {"mood": 0.9}} for _ in texts])
+        assert out["shadowed"] == 1 and s.get(Comment, "a").reader_mood == "positive" and s.get(Comment, "b").reader_mood is None
