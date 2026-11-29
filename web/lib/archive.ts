@@ -21,7 +21,7 @@ function client(url: string): Pg {
   let c = globalThis.__pgArchives.get(url);
   if (!c) {
     c = postgres(url, {
-      prepare: false, max: 2, idle_timeout: 5, connect_timeout: 15,
+      prepare: false, max: 2, idle_timeout: 60, connect_timeout: 15,
       ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : "require",
       types: { date: { to: 1184, from: [1082, 1083, 1114, 1184], serialize: (x: string) => x, parse: (x: string) => x } },
       transform: { undefined: null }, onnotice: () => {},
