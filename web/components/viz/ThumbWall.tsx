@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { WallItem } from "@/lib/channel-visual";
 import { ago, compact } from "@/lib/format";
 import { MultChip } from "./index";
+import { thumbUrl } from "@/lib/thumb-url";
 
 /** Recent uploads as a wall: the three most-viewed get big tiles, glow follows the "× normal" score. */
 export function ThumbWall({ items }: { items: WallItem[] }) {
@@ -17,7 +18,7 @@ export function ThumbWall({ items }: { items: WallItem[] }) {
             style={{ animationDelay: `${i * 40}ms`, boxShadow: glow ? `0 0 26px -8px ${glow}` : undefined, borderColor: glow ? `${glow}66` : undefined }}>
             {v.thumb
               // eslint-disable-next-line @next/next/no-img-element
-              ? <img src={v.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />
+              ? <img src={thumbUrl(v.id, v.thumb) ?? undefined} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />
               : <div className="h-full w-full bg-gradient-to-br from-accent/10 to-accent-2/10" />}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
             {v.score !== null && <span className="absolute right-2 top-2"><MultChip value={v.score} suffix="" /></span>}

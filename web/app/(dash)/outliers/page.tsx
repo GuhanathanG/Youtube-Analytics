@@ -7,6 +7,7 @@ import { Empty, PageHeader, Panel } from "@/components/ui";
 import { ago, compact } from "@/lib/format";
 import { InView } from "@/components/signal/InView";
 import { OutlierScatter } from "@/components/signal/OutlierScatter";
+import { thumbUrl } from "@/lib/thumb-url";
 
 export const metadata = { title: "Outliers" };
 
@@ -193,7 +194,7 @@ function Card({ v, channel, rival }: { v: Scored; channel: string; rival: boolea
       <div className="relative aspect-video overflow-hidden bg-black">
         {v.thumbnail_url
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={v.thumbnail_url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          ? <img src={thumbUrl(v.id, v.thumbnail_url) ?? undefined} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
             className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />
           : <div className="grid h-full place-items-center text-ink-3">{KIND_LABEL[v.kind]}</div>}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070d] via-transparent to-transparent" />

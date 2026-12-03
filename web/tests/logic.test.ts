@@ -1,6 +1,8 @@
 // Unit tests for pure logic. Run: node --experimental-strip-types tests/logic.test.ts
 import assert from "node:assert/strict";
 import { quickLabel } from "../lib/quick-labels.ts";
+import { parseUtc, utcDate } from "../lib/utc-date.ts";
+import { thumbUrl, expired } from "../lib/thumb-url.ts";
 import { pickGeminiModels } from "../lib/gemini-models.ts";
 import { healthScore, normalizeBrand } from "../lib/health-math.ts";
 import { buildMoves, type MoveInputs } from "../lib/moves.ts";
@@ -293,3 +295,25 @@ console.log("nav: ok");
   assert.deepEqual(aiList("not a list"), []);
   console.log("ai-text: ok");
 }
+
+// Chart dates: the same text on the server and in the browser (hydration error #418)
+assert.equal(parseUtc("2026-09-03 12:00:00"), Date.UTC(2026, 8, 3, 12));
+assert.equal(parseUtc("2026-09-03T12:00:00.000Z"), Date.UTC(2026, 8, 3, 12));
+assert.equal(parseUtc("2026-09-03"), Date.UTC(2026, 8, 3));
+assert.equal(parseUtc("2026-09-03T17:30:00+05:30"), Date.UTC(2026, 8, 3, 12));
+assert.equal(utcDate(Date.UTC(2026, 8, 3), { day: true, month: "short", year: "numeric" }), "3 Sep 2026");
+assert.equal(utcDate(Date.UTC(2026, 8, 3), { month: "long", year: "2-digit" }), "September 26");
+assert.equal(utcDate(Date.UTC(2026, 8, 3), { day: true, pad: true, month: "short" }), "03 Sep");
+
+// Instagram image links expire: expired ones switch to Instagram's always-fresh post image address
+const now = Date.UTC(2026, 11, 3);
+const hex = (ms: number) => Math.floor(ms / 1000).toString(16).toUpperCase();
+const old = `https://scontent.cdninstagram.com/v/x.jpg?stp=a&oe=${hex(now - 86_400_000)}&_nc_sid=1`;
+const fresh = `https://scontent.cdninstagram.com/v/x.jpg?oe=${hex(now + 5 * 86_400_000)}`;
+assert.equal(expired(old, now), true);
+assert.equal(expired(fresh, now), false);
+assert.equal(thumbUrl("ig_DFXpVcgSP4X", old, "m", now), "/api/ig-img?c=DFXpVcgSP4X&s=m");
+assert.equal(thumbUrl("ig_DFXpVcgSP4X", fresh, "m", now), fresh);
+assert.equal(thumbUrl("ig_DFXpVcgSP4X", null, "l", now), "/api/ig-img?c=DFXpVcgSP4X&s=l");
+assert.equal(thumbUrl("dQw4w9WgXcQ", "https://i.ytimg.com/vi/x/hqdefault.jpg", "m", now), "https://i.ytimg.com/vi/x/hqdefault.jpg");
+assert.equal(thumbUrl("dQw4w9WgXcQ", null, "m", now), null);

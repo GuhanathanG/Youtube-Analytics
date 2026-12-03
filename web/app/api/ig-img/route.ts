@@ -1,0 +1,31 @@
+import { type NextRequest } from "next/server";
+
+/**
+ * An Instagram post's image, fetched by our server. Stored Instagram image links expire after a few days, and the
+ * fresh copy Instagram hands out (instagram.com/p/<code>/media) is marked same-site only, so browsers won't show it
+ * on our pages. Fetched here, it works; Vercel's cache keeps each image, so Instagram is asked about once a week per
+ * post. Signed-in visitors only (proxy.ts), Instagram post images only: it is not an open proxy. No database use.
+ */
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+const IMAGE_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/;
+const MAX_BYTES = 3_000_000;
+
+export async function GET(request: NextRequest) {
+  const code = request.nextUrl.searchParams.get("c") ?? "";
+  const size = request.nextUrl.searchParams.get("s") ?? "m";
+  if (!/^[A-Za-z0-9_-]{5,40}$/.test(code) || !["t", "m", "l"].includes(size)) return new Response("Bad request", { status: 400 });
+  try {
+    const res = await fetch(`https://www.instagram.com/p/${code}/media/?size=${size}`, {
+      headers: { "User-Agent": UA, Accept: "image/avif,image/webp,image/*,*/*;q=0.8" }, redirect: "follow",
+      signal: AbortSignal.timeout(10_000), cache: "no-store",
+    });
+    const type = res.headers.get("content-type") ?? "";
+    if (!res.ok || !type.startsWith("image/") || !IMAGE_HOST.test(new URL(res.url).hostname)) throw new Error(`${res.status} ${type}`);
+    const body = await res.arrayBuffer();
+    if (body.byteLength > MAX_BYTES) throw new Error("too big");
+    return new Response(body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800" } });
+  } catch {
+    // Deleted or private post, or Instagram said no: an empty frame, asked again in an hour.
+    return new Response(null, { status: 404, headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600" } });
+  }
+}
