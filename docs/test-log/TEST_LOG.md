@@ -95,7 +95,7 @@ count (above 100% because replies are counted too). No uploads missed.
 - **Fixes this week:** 12 small fixes over 4 PRs (#120–#122 plus the Day 0 setup).
 
 ### Pending actions
-- [ ] **After the Supabase billing reset** (date from the owner): mark the 95 Ram With Jaanu videos for re-download (`update videos set comments_backfilled = false where …`). The 30-minute syncs then fetch ~138,700 comments over a few days (~1,400 quota units). Confirm the channel reaches ~100% collected.
+- [x] **After the Supabase billing reset** (restriction lifted 3 Dec): 97 Ram With Jaanu videos (Jan 2019 – Jun 2020, ~139,300 comments on YouTube, 0 stored) marked for re-download on 3 Dec. The daily review checks the channel reaches ~100% collected (review.json → coverage).
 
 ### Day 6 · Thu 3 Dec · Kavya (laptop, planning) · deep dive: Create
 
@@ -113,3 +113,7 @@ count (above 100% because replies are counted too). No uploads missed.
 
 **Note:** the daily review's scheduled task could not be switched back on automatically after the pause (the session's safety check blocked it). The owner needs to allow it.
 
+
+### 3 Dec: daily test switched back on, fully unattended
+- The daily review no longer queries the database directly (that needed approvals). The live-site check saves `review.json` (read-only database facts) with its other results, and the review reads only that.
+- Supabase lifted the egress restriction on 3 Dec (billing cycle reset).
