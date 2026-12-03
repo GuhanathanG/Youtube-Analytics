@@ -6,6 +6,7 @@ import { OutlierBadge, times } from "./AnalyticsParts";
 import { ago, compact } from "@/lib/format";
 import { AnalyseButton } from "./AnalyseButton";
 import { Empty, Panel, Tag } from "./ui";
+import { clip } from "@/lib/clip";
 
 const toSec = (t: string) => t.split(":").map(Number).reduce((a, b) => a * 60 + b, 0);
 const ytAt = (id: string, t: string | number) => `https://www.youtube.com/watch?v=${id}&t=${typeof t === "number" ? t : toSec(t)}s`;
@@ -232,7 +233,7 @@ export function ThumbnailPanel({ t }: { t: ThumbData }) {
     <Panel title="Thumbnail check" subtitle="What the AI sees in the thumbnail">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Tile label="Faces" value={String(t.faces ?? 0)} sub={t.faces ? `looks ${t.face_emotion ?? "–"}` : "no face"} />
-        <Tile label="Text" value={`${t.text_words ?? 0} words`} sub={t.text ? `“${t.text.slice(0, 60)}”` : "no text"} note={t.readability ? `readability on a phone: ${t.readability}` : undefined} />
+        <Tile label="Text" value={`${t.text_words ?? 0} words`} sub={t.text ? `“${clip(t.text, 60)}”` : "no text"} note={t.readability ? `readability on a phone: ${t.readability}` : undefined} />
         <Tile label="Look" value={t.brightness ?? "–"} sub={`${t.contrast ?? "–"} contrast`} note={(t.main_colors ?? []).join(", ")} />
         <Tile label="Clickbait" value={`${t.clickbait ?? "–"}/10`} sub={t.style} />
       </div>

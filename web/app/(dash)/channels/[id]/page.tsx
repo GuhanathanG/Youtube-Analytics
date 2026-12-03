@@ -29,6 +29,7 @@ import { Empty, Panel, Stat, Tag } from "@/components/ui";
 import { compact, date, duration, score } from "@/lib/format";
 import { channel as getChannel, channelSnapshots, latestInsight, videos as getVideos } from "@/lib/queries";
 import { thumbUrl } from "@/lib/thumb-url";
+import { initial } from "@/lib/clip";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const c = await getChannel((await params).id);
@@ -56,7 +57,7 @@ export default async function ChannelPage({ params, searchParams }:
               {c.thumbnail_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img decoding="async" src={c.thumbnail_url} alt="" className="h-24 w-24 object-cover" />
-              ) : <div className="grid h-24 w-24 place-items-center bg-white/5 text-3xl font-semibold">{c.title.slice(0, 1)}</div>}
+              ) : <div className="grid h-24 w-24 place-items-center bg-white/5 text-3xl font-semibold">{initial(c.title)}</div>}
             </div>
             <div className="min-w-0 flex-1">
               <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">■ {isInstagram(c.id) ? "Instagram account" : "YouTube channel"}</div>

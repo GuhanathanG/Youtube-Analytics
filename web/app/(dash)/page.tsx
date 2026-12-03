@@ -23,6 +23,7 @@ import { Waveform } from "@/components/signal/Waveform";
 import { TickRing } from "@/components/signal/TickRing";
 import { MiniLine } from "@/components/signal/Bits";
 import { Pill, SigHead } from "@/components/signal/Head";
+import { initial } from "@/lib/clip";
 
 export const metadata = { title: "Overview" };
 
@@ -232,7 +233,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
                       {c.thumbnail_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img decoding="async" src={c.thumbnail_url} alt="" className="h-11 w-11 rounded-full object-cover ring-1 ring-white/15" />
-                      ) : <div className="grid h-11 w-11 place-items-center rounded-full bg-white/10 font-semibold">{c.title.slice(0, 1)}</div>}
+                      ) : <div className="grid h-11 w-11 place-items-center rounded-full bg-white/10 font-semibold">{initial(c.title)}</div>}
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[15px] font-medium">{c.title}</div>
                         <div className="mono mt-0.5 truncate" style={{ fontSize: 9.5 }}>{c.id.startsWith("ig_") ? "Instagram" : "YouTube"} / {compact(c.subscriber_count)} {c.id.startsWith("ig_") ? "followers" : "subs"}{c.role === "competitor" ? " / rival" : ""}</div>

@@ -6,6 +6,7 @@ import { ago, compact, score } from "@/lib/format";
 import { Sparkline } from "./AnalyticsParts";
 import { Empty, Panel, Tag } from "./ui";
 import { TickRing } from "./signal/TickRing";
+import { clip } from "@/lib/clip";
 
 const ring = (s: number | null) => (s === null ? "#8a8a93" : s >= 65 ? "#22e1ff" : s >= 45 ? "#ededea" : "#ff3d7f");
 
@@ -57,7 +58,7 @@ export function BrandsPanel({ brands }: { brands: BrandRow[] }) {
               {brands.map((b) => (
                 <tr key={b.name} className="border-t border-line align-top">
                   <td className="px-2 py-2"><div className="text-ink">{b.name}</div>
-                    <div className="mt-0.5 truncate text-[12px] text-ink-3">{b.examples.map((e, i) => <span key={e.id}>{i ? " · " : ""}<Link href={`/videos/${e.id}`} className="hover:text-accent">{e.title.slice(0, 40)}</Link></span>)}</div></td>
+                    <div className="mt-0.5 truncate text-[12px] text-ink-3">{b.examples.map((e, i) => <span key={e.id}>{i ? " · " : ""}<Link href={`/videos/${e.id}`} className="hover:text-accent">{clip(e.title, 40)}</Link></span>)}</div></td>
                   <td className="px-2 py-2 text-right tabular text-ink-2">{b.videos}</td>
                   <td className="px-2 py-2 text-right">{b.sponsored ? <Tag tone="warn">{b.sponsored}</Tag> : <span className="text-ink-3">–</span>}</td>
                   <td className="px-2 py-2 text-right tabular text-ink-2">{compact(b.mentions)}</td>

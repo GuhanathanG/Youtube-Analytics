@@ -24,6 +24,7 @@ import { headers } from "next/headers";
 import { within } from "@/lib/cache";
 import { engineFreshness } from "@/lib/freshness";
 import { EngineBoard } from "@/components/EngineBoard";
+import { initial } from "@/lib/clip";
 
 export const metadata = { title: "Manage" };
 
@@ -238,7 +239,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                     {c.thumbnail_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img loading="lazy" decoding="async" src={c.thumbnail_url} alt="" className="h-9 w-9 rounded-full object-cover ring-1 ring-white/10" />
-                    ) : <div className="grid h-9 w-9 place-items-center rounded-full bg-white/10">{c.title.slice(0, 1)}</div>}
+                    ) : <div className="grid h-9 w-9 place-items-center rounded-full bg-white/10">{initial(c.title)}</div>}
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[14px] text-ink">{c.title}</div>
                       <div className="truncate text-[12.5px] text-ink-3">

@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import { LivePill } from "./LivePill";
 import { clearSavedPages } from "./RegisterSW";
 import { ACCOUNT_PAGES, HUBS, hubOf, pageMatches } from "@/lib/nav";
+import { initial } from "@/lib/clip";
 
 // The search palette (and its library) loads the first time it's opened, not with every page.
 const CommandPalette = dynamic(() => import("./CommandPalette").then((m) => m.CommandPalette), { ssr: false });
@@ -37,7 +38,7 @@ const Plat = ({ id }: { id: string }) => (
 const Avatar = ({ c, size = 22 }: { c: NavChannel | undefined; size?: number }) => c?.thumb ? (
   // eslint-disable-next-line @next/next/no-img-element
   <img decoding="async" src={c.thumb} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover ring-1 ring-white/15" style={{ width: size, height: size }} />
-) : <span className="grid shrink-0 place-items-center rounded-full bg-white/10 text-[10px]" style={{ width: size, height: size }}>{c?.title.slice(0, 1) ?? "∗"}</span>;
+) : <span className="grid shrink-0 place-items-center rounded-full bg-white/10 text-[10px]" style={{ width: size, height: size }}>{initial(c?.title) || "∗"}</span>;
 
 /** Close a menu on outside click or Escape. */
 function useDismiss(open: boolean, close: () => void) {
