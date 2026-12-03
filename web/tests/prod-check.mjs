@@ -57,12 +57,24 @@ for (const [device, opts] of [["desktop", { viewport: { width: 1440, height: 900
         broken: /Something went wrong|This page didn't load|Loading is taking longer|This page hit an error|Signal lost|Application error/.test(text),
         empty: text.trim().length < 200, h1: document.querySelector("h1")?.textContent?.trim().slice(0, 60) ?? "" };
     }).catch(() => ({ login: false, overflow: false, broken: true, empty: true, h1: "" }));
+    // A hydration error (#418): record which text differs between the server's HTML and what the browser drew.
+    let mismatch = null;
+    if (errs.some((e) => /#418|#425|hydrat/i.test(e))) {
+      mismatch = await page.evaluate(async () => {
+        const html = await (await fetch(location.href, { credentials: "include" })).text();
+        const server = new DOMParser().parseFromString(html, "text/html");
+        server.querySelectorAll("script, style, template").forEach((n) => n.remove());
+        const lines = (root) => (root.textContent ?? "").split(/\s{2,}|\n/).map((x) => x.trim()).filter(Boolean);
+        const sv = lines(server.body), cl = lines(document.body); const cs = new Set(cl), ss = new Set(sv);
+        return { only_server: sv.filter((x) => !cs.has(x)).slice(0, 15), only_browser: cl.filter((x) => !ss.has(x)).slice(0, 15) };
+      }).catch((e) => ({ error: String(e).slice(0, 200) }));
+    }
     const problems = [status !== 200 && `HTTP ${status}`, info.login && "sent back to sign-in", info.broken && "error state shown",
       info.empty && "almost empty page", info.overflow && device === "iphone" && "sideways scroll on phone",
       ms > 15000 && "slow (>15 s)", errs.length && `JS: ${errs[0]}`, bad.length && `${bad.length} failed request(s): ${bad[0]}`].filter(Boolean);
     const name = `${device}${p.replace(/[^a-z0-9]+/gi, "_")}`.slice(0, 120);
     await page.screenshot({ path: `${OUT}/shots/${name}.png`, fullPage: true }).catch(() => {});
-    log({ ok: problems.length === 0, device, path: p, status, ms, h1: info.h1, problem: problems.join("; "), errors: errs.slice(0, 3), failed_requests: bad.slice(0, 5), shot: `shots/${name}.png` });
+    log({ ok: problems.length === 0, device, path: p, status, ms, h1: info.h1, problem: problems.join("; "), errors: errs.slice(0, 3), mismatch, failed_requests: bad.slice(0, 5), shot: `shots/${name}.png` });
     page.off("pageerror", onErr); page.off("console", onCon); page.off("response", onResp);
   }
   await ctx.close();
