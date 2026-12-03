@@ -39,6 +39,8 @@ jobs:
           mkdir -p prod-check
           python -m ytanalytics accuracy-check > prod-check/accuracy.json
           python3 -c "import json; d=json.load(open('prod-check/accuracy.json')); print('\n'.join(d['problems']) or 'no accuracy problems')"
+      - name: Database facts for the daily review (read-only)
+        run: python -m ytanalytics review-snapshot > prod-check/review.json || echo '{"error":"snapshot failed"}' > prod-check/review.json
       - name: Needs the site password
         run: |
           [ -n "$PW" ] || { echo "::error::Add the GitHub secret SITE_PW (the password you sign in to the site with)."; exit 1; }
