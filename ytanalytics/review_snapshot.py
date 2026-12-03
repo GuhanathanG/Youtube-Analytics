@@ -23,7 +23,7 @@ QUERIES = {
     "alerts": """select created_at, kind, title, left(body, 300) as body from alerts
         where created_at > now() - interval '1 day' order by created_at desc limit 30""",
     "run_failures": """select kind, started_at, status, left(summary, 300) as summary from run_log
-        where started_at > now() - interval '1 day' and status not in ('ok', 'running') order by started_at desc limit 20""",
+        where started_at > now() - interval '1 day' and status not in ('ok', 'success', 'running') order by started_at desc limit 20""",
     "quota": "select day, units from quota_usage order by day desc limit 3",
     "db_size_mb": "select round(pg_database_size(current_database()) / 1048576.0) as mb",
     "biggest_tables": """select relname as table, round(pg_total_relation_size(relid) / 1048576.0) as mb
