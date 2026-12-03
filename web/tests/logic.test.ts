@@ -282,3 +282,14 @@ console.log("nav: ok");
   assert.equal(dayOf(null), "?");
   console.log("ask-time: ok");
 }
+
+{
+  // AI JSON list items that aren't text never crash a page (the channel page showed an error on {suggestion: …})
+  const { aiText, aiList } = await import("../lib/ai-text.ts");
+  assert.equal(aiText("Part 2 please"), "Part 2 please");
+  assert.equal(aiText({ suggestion: "Do a home tour" }), "Do a home tour");
+  assert.equal(aiText({ month: "2026-11", what: "Engagement" }), "2026-11 — Engagement");
+  assert.deepEqual(aiList(["a", { suggestion: "b" }, null, 3]), ["a", "b", "3"]);
+  assert.deepEqual(aiList("not a list"), []);
+  console.log("ai-text: ok");
+}

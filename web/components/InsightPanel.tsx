@@ -1,4 +1,5 @@
 import { Sparkles } from "lucide-react";
+import { aiList } from "@/lib/ai-text";
 import type { Insight } from "@/lib/queries";
 import { ago } from "@/lib/format";
 import { Tag } from "./ui";
@@ -6,7 +7,7 @@ import { Tag } from "./ui";
 type Topic = { name?: string; share_pct?: number; sentiment?: string; example?: string };
 
 function List({ title, icon, items, tone }: { title: string; icon: string; items: unknown; tone?: "pos" | "neg" | "accent" }) {
-  const list = Array.isArray(items) ? (items.filter(Boolean) as string[]) : [];
+  const list = aiList(items);
   const bar = tone === "pos" ? "bg-pos" : tone === "neg" ? "bg-neg" : "bg-accent";
   return (
     <div className="rounded-xl border border-line bg-white/[0.02] p-4">

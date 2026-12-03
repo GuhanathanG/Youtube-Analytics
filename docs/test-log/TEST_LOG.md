@@ -7,6 +7,8 @@ One entry per day, newest at the bottom. Plan: `docs/TEST_PLAN.md`.
 | 0 | 27 Nov | Live check built | All green | Reader 0.736 (best), Creator YT 60.8% vs 60.0% | — | — | Baseline recorded |
 | 1 | Sat 28 Nov | 56/70 (median 4.9 s) | All green (sync 37/37) | Reader **0.742** (new best, adopted); Creator YT 59.7% vs 59.3% guess | Ask AI ignored "this week"; reel duration "0:94"; Instagram 403s; Analytics React #418; 2 video pages ~22 s | 6 small fixes (below) | Ask AI answered "this week" with a 2022 comment: a creator would act on stale news |
 | 2 | Sun 29 Nov | 70 pages + scenario (manual run: schedule delayed) | All green (sync 38/38) | Reader 0.740 (kept 0.742); Tanglish **0.699 now in use**; Creator IG 60.9% vs 50.0% guess; YT 59.4% vs 58.6% | **Supabase egress 11.95 GB of 5.5 GB**; 95 old videos' comments never downloaded; reader rarely reached new comments | Egress cuts; reader live + shadow check | The data plan, not features, is the main risk to keeping it free |
+| 3–5 | 30 Nov – 2 Dec | — | — | — | Paused at the owner's request | — | — |
+| 6 | Thu 3 Dec | 54/70 (median 3.9 s) | All green (sync 37/38, 1 running) | Reader 80% mood agreement; Creator YT 59% | **Ram With Jaanu channel page crashed** (AI profile list items came back as objects); Instagram images 403; 2 video pages ~21 s; Packaging Lab advice skewed by Shorts | Channel page crash fixed | A creator would lose trust fastest when her own channel page shows an error |
 
 ### Day 1 · Sat 28 Nov · Kavya (phone) + Arun (desktop) · deep dive: Platforms
 
@@ -94,4 +96,20 @@ count (above 100% because replies are counted too). No uploads missed.
 
 ### Pending actions
 - [ ] **After the Supabase billing reset** (date from the owner): mark the 95 Ram With Jaanu videos for re-download (`update videos set comments_backfilled = false where …`). The 30-minute syncs then fetch ~138,700 comments over a few days (~1,400 quota units). Confirm the channel reaches ~100% collected.
+
+### Day 6 · Thu 3 Dec · Kavya (laptop, planning) · deep dive: Create
+
+**Accuracy against YouTube:** no problems. Subscribers match exactly. No uploads missed. Supabase hasn't restricted the database (still working on 3 Dec).
+
+| Feature | Verdict | Notes |
+|---|---|---|
+| Ram With Jaanu YouTube channel page | ❌ → fixed | Error screen on desktop and phone (React #31): the 2 Dec AI profile returned `recurring_requests` items as `{suggestion: …}`. Fix: AI list items and profile text are turned into text before display (`lib/ai-text.ts`, tested). |
+| Studio (plan from top audience request) | ✅ | The plan is built on real requests (old content style, Part 2s, ghost stories). Angles are useful. Its titles add "\| @ramwithjaanu", which its own scorer marks down (0.7×). |
+| Packaging Lab (last 5 real titles) | ⚠️ | Scores are consistent, but the tips are the same for every title. "\| separators 0.4×" while nearly every video uses them. "#hashtag 5.9×" / "question 1.7×" are likely Shorts vs long-form confounding. "Viewers ask about: aunty, happened, videos" isn't meaningful. Proposal: compare within the same format only, and ignore the channel's own fixed suffix. |
+| Ask AI ("which topics make people comment most?") | ⚠️ | Mostly grounded: fashion criticism [78, 85] and romance [64–72] match. But "First comment ❤" [7] was cited as health-update concern, and citation numbers run together in the text ("646872"). |
+| Instagram pages | ⚠️ | Still 403s on expired Instagram image links (proposal from Day 1). |
+| Video pages | ⚠️ | Two YouTube video pages took ~21 s (desktop). Proposal from Day 1. |
+| Analytics | ⚠️ | React #418 still (proposal). |
+
+**Note:** the daily review's scheduled task could not be switched back on automatically after the pause (the session's safety check blocked it). The owner needs to allow it.
 
