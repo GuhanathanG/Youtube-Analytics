@@ -1,6 +1,7 @@
 import "server-only";
 import { engineFreshness } from "./freshness";
 import { sql, ensureRls } from "./db";
+import { clip } from "@/lib/clip";
 
 /**
  * 2. Alerts. Checked on every engine run; each alert is sent once (unique key).
@@ -101,7 +102,7 @@ export async function checkAlerts(): Promise<number> {
     order by c.like_count desc limit 5`;
   for (const c of viral) {
     if (await raise("viral", `viral:${c.id}`, `🔥 Viral comment on ${c.channel} (${c.like_count} likes)`,
-      `${c.author_name ?? "Viewer"}: ${String(c.text).slice(0, 200)}`, `/videos/${c.video_id}`)) raised++;
+      `${c.author_name ?? "Viewer"}: ${clip(String(c.text), 200)}`, `/videos/${c.video_id}`)) raised++;
   }
   return raised;
 }
@@ -147,9 +148,9 @@ export async function sendWeeklyReports(now = new Date()): Promise<number> {
       `Comments last week: ${(last?.comments ?? 0).toLocaleString("en")} ${pct(last?.comments, prev?.comments)}`.trim(),
       last?.mood != null ? `Mood: ${Math.round(last.mood * 100)}${prev?.mood != null ? ` (${last.mood >= prev.mood ? "▲" : "▼"}${Math.abs(Math.round((last.mood - prev.mood) * 100))})` : ""}` : "",
       `Uploads: ${last?.uploads ?? 0}`,
-      best ? `Best recent video: “${best.title.slice(0, 70)}” (${best.outlier!.toFixed(1)}× usual)` : "",
+      best ? `Best recent video: “${clip(best.title, 70)}” (${best.outlier!.toFixed(1)}× usual)` : "",
       rising ? `Rising topic: ${rising.label} ▲${Math.round(rising.trend_pct!)}%` : "",
-      qs[0] ? `Top unanswered question: “${qs[0].text.slice(0, 100)}”` : "",
+      qs[0] ? `Top unanswered question: “${clip(qs[0].text, 100)}”` : "",
     ].filter(Boolean);
     if (await raise("weekly", `weekly:${c.id}:${week}`, `📊 Weekly report · ${c.title}`, lines.join("\n"), `/report/${c.id}`)) sent++;
   }

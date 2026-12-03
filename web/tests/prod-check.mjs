@@ -57,12 +57,32 @@ for (const [device, opts] of [["desktop", { viewport: { width: 1440, height: 900
         broken: /Something went wrong|This page didn't load|Loading is taking longer|This page hit an error|Signal lost|Application error/.test(text),
         empty: text.trim().length < 200, h1: document.querySelector("h1")?.textContent?.trim().slice(0, 60) ?? "" };
     }).catch(() => ({ login: false, overflow: false, broken: true, empty: true, h1: "" }));
+    // A hydration error (#418): record which text differs between the server's HTML and what the browser drew.
+    let mismatch = null;
+    if (errs.some((e) => /#418|#425|hydrat/i.test(e))) {
+      mismatch = await page.evaluate(async () => {
+        const html = await (await fetch(location.href, { credentials: "include" })).text();
+        const server = new DOMParser().parseFromString(html, "text/html");
+        const texts = (doc) => { // every visible text piece, in order (not scripts or styles)
+          const out = []; const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+          for (let n = w.nextNode(); n; n = w.nextNode()) {
+            if (n.parentElement?.closest("script, style, template, noscript")) continue;
+            const t = n.nodeValue.trim(); if (t) out.push(t.slice(0, 120));
+          }
+          return out;
+        };
+        const sv = texts(server), cl = texts(document);
+        const left = (a, b) => { const m = new Map(); for (const x of b) m.set(x, (m.get(x) ?? 0) + 1);
+          return a.filter((x) => { const k = m.get(x) ?? 0; if (k) { m.set(x, k - 1); return false; } return true; }); };
+        return { only_server: left(sv, cl).slice(0, 20), only_browser: left(cl, sv).slice(0, 20) };
+      }).catch((e) => ({ error: String(e).slice(0, 200) }));
+    }
     const problems = [status !== 200 && `HTTP ${status}`, info.login && "sent back to sign-in", info.broken && "error state shown",
       info.empty && "almost empty page", info.overflow && device === "iphone" && "sideways scroll on phone",
       ms > 15000 && "slow (>15 s)", errs.length && `JS: ${errs[0]}`, bad.length && `${bad.length} failed request(s): ${bad[0]}`].filter(Boolean);
     const name = `${device}${p.replace(/[^a-z0-9]+/gi, "_")}`.slice(0, 120);
     await page.screenshot({ path: `${OUT}/shots/${name}.png`, fullPage: true }).catch(() => {});
-    log({ ok: problems.length === 0, device, path: p, status, ms, h1: info.h1, problem: problems.join("; "), errors: errs.slice(0, 3), failed_requests: bad.slice(0, 5), shot: `shots/${name}.png` });
+    log({ ok: problems.length === 0, device, path: p, status, ms, h1: info.h1, problem: problems.join("; "), errors: errs.slice(0, 3), mismatch, failed_requests: bad.slice(0, 5), shot: `shots/${name}.png` });
     page.off("pageerror", onErr); page.off("console", onCon); page.off("response", onResp);
   }
   await ctx.close();

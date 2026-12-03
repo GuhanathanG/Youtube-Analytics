@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { quickLabel } from "../lib/quick-labels.ts";
 import { parseUtc, utcDate } from "../lib/utc-date.ts";
+import { clip, initial } from "../lib/clip.ts";
 import { thumbUrl, expired } from "../lib/thumb-url.ts";
 import { pickGeminiModels } from "../lib/gemini-models.ts";
 import { healthScore, normalizeBrand } from "../lib/health-math.ts";
@@ -317,3 +318,13 @@ assert.equal(thumbUrl("ig_DFXpVcgSP4X", fresh, "m", now), fresh);
 assert.equal(thumbUrl("ig_DFXpVcgSP4X", null, "l", now), "/api/ig-img?c=DFXpVcgSP4X&s=l");
 assert.equal(thumbUrl("dQw4w9WgXcQ", "https://i.ytimg.com/vi/x/hqdefault.jpg", "m", now), "https://i.ytimg.com/vi/x/hqdefault.jpg");
 assert.equal(thumbUrl("dQw4w9WgXcQ", null, "m", now), null);
+
+// Shortening never cuts an emoji in half (hydration error #418 on Analytics)
+const pumpkin = "குடும்பமா halloween-கு Ready ஆகிட்டோம் 🎃  | @ramwithjaanu";
+assert.equal(clip(pumpkin, 40), "குடும்பமா halloween-கு Ready ஆகிட்டோம் ");
+assert.equal(clip(pumpkin, 41), "குடும்பமா halloween-கு Ready ஆகிட்டோம் 🎃");
+assert.equal(clip("short", 40), "short");
+assert.equal(clip(null, 5), "");
+assert.equal(initial("🎃 Pumpkin"), "🎃");
+assert.equal(initial("Ram"), "R");
+assert.equal(initial(""), "");

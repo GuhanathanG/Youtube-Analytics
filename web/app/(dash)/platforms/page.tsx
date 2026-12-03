@@ -8,6 +8,7 @@ import { Reveal } from "@/components/Reveal";
 import { Empty, PageHeader, Panel } from "@/components/ui";
 import { compact } from "@/lib/format";
 import { thumbUrl } from "@/lib/thumb-url";
+import { initial } from "@/lib/clip";
 
 export const metadata = { title: "YouTube vs Instagram" };
 
@@ -134,7 +135,7 @@ function Hero({ s, color, color2 }: { s: Side; color: string; color2?: string })
         {s.thumb
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={s.thumb} alt="" className="h-16 w-16 rounded-full object-cover ring-2" style={{ boxShadow: `0 0 30px -4px ${color}` }} referrerPolicy="no-referrer" />
-          : <span className="grid h-16 w-16 place-items-center rounded-full text-xl" style={{ background: grad }}>{s.title.slice(0, 1)}</span>}
+          : <span className="grid h-16 w-16 place-items-center rounded-full text-xl" style={{ background: grad }}>{initial(s.title)}</span>}
         <div className="min-w-0">
           <div className="label" style={{ color }}>{s.platform === "youtube" ? "YouTube" : "Instagram"}</div>
           <Link href={`/channels/${s.id}`} className="block truncate font-[family-name:var(--font-display)] text-xl font-semibold text-ink hover:underline">{s.title}</Link>

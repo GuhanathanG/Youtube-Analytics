@@ -2,6 +2,7 @@ import { geminiModelList, splitKeys } from "./ai";
 import "server-only";
 import { sql, ensureRls, ensureColumns } from "./db";
 import { quotaDay } from "./queries";
+import { clip } from "@/lib/clip";
 
 /**
  * Advanced video analysis.
@@ -267,7 +268,7 @@ export async function commentMoments(videoId: string, durationS: number): Promis
       seen.add(b);
       const cur = map.get(b) ?? { second: b, label: fmt(b), mentions: 0, likes: 0, examples: [] };
       cur.mentions++; cur.likes += Number(r.like_count ?? 0);
-      if (cur.examples.length < 3) cur.examples.push({ text: text.slice(0, 200), likes: Number(r.like_count ?? 0) });
+      if (cur.examples.length < 3) cur.examples.push({ text: clip(text, 200), likes: Number(r.like_count ?? 0) });
       map.set(b, cur);
     }
   }

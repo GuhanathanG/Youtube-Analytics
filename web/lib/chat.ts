@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { sql, ensureRls, ensureIndex } from "./db";
 import type { AskAnswer } from "./ask";
+import { clip } from "@/lib/clip";
 
 /** Saved Ask AI conversations (like ChatGPT/Claude history): threads and their messages. */
 let ready = false;
@@ -49,7 +50,7 @@ export async function getThread(id: string): Promise<{ thread: Thread; messages:
 export async function createThread(title: string, channelId: string | null): Promise<string> {
   await ensureTables();
   const id = randomBytes(9).toString("base64url");
-  await sql()`insert into chat_threads (id, title, channel_id) values (${id}, ${title.slice(0, 80) || "New chat"}, ${channelId})`;
+  await sql()`insert into chat_threads (id, title, channel_id) values (${id}, ${clip(title, 80) || "New chat"}, ${channelId})`;
   return id;
 }
 

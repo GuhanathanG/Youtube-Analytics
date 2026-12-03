@@ -8,6 +8,7 @@ import { Empty, PageHeader, Panel } from "@/components/ui";
 import { ago, compact } from "@/lib/format";
 import { RankBars } from "@/components/signal/Viz";
 import { thumbUrl } from "@/lib/thumb-url";
+import { initial } from "@/lib/clip";
 
 export const metadata = { title: "Competitor radar" };
 
@@ -48,7 +49,7 @@ export default async function RadarPage() {
                         {x.thumb ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img loading="lazy" decoding="async" src={x.thumb} alt="" className="h-7 w-7 rounded-full object-cover" referrerPolicy="no-referrer" />
-                        ) : <span className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-[11px]">{x.title.slice(0, 1)}</span>}
+                        ) : <span className="grid h-7 w-7 place-items-center rounded-full bg-white/10 text-[11px]">{initial(x.title)}</span>}
                         <span className="truncate">{x.title}{x.id === me.id ? " (you)" : ""}</span></Link></td>
                       <td className="px-2 tabular">{compact(x.subs)}</td>
                       <td className="px-2 tabular">{x.uploads30}</td>

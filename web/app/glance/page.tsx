@@ -12,6 +12,7 @@ import { Wordmark } from "@/components/Shell";
 import { InView, Words } from "@/components/signal/InView";
 import { Decode } from "@/components/signal/Decode";
 import { PulseOrb } from "@/components/signal/PulseOrb";
+import { initial } from "@/lib/clip";
 
 /**
  * Pulse Glance: a phone-sized summary of every channel, built from the same pieces as the rest of the
@@ -81,7 +82,7 @@ export default async function GlancePage() {
                   {c.thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img decoding="async" src={c.thumb} alt="" referrerPolicy="no-referrer" className="h-11 w-11 rounded-full object-cover ring-1 ring-white/15" />
-                  ) : <div className="grid h-11 w-11 place-items-center rounded-full bg-white/10 font-semibold">{c.title.slice(0, 1)}</div>}
+                  ) : <div className="grid h-11 w-11 place-items-center rounded-full bg-white/10 font-semibold">{initial(c.title)}</div>}
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15px] font-medium">{c.title}</div>
                     <div className="mono mt-0.5 truncate" style={{ fontSize: 9.5 }}>{c.platform === "instagram" ? "Instagram" : "YouTube"} / {compact(c.followers)} {c.platform === "instagram" ? "followers" : "subs"}</div>
