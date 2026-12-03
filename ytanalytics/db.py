@@ -476,6 +476,14 @@ def make_session_factory(engine: Engine) -> sessionmaker[Session]:
     return sessionmaker(bind=engine, expire_on_commit=False)
 
 
+def _no_nul(row: dict) -> dict:
+    """PostgreSQL text can't hold a NUL character, and one in a comment (YouTube allows it) failed every sync for
+    hours on 3 Dec 2026. Drop it from every text value."""
+    if not any(isinstance(v, str) and "\x00" in v for v in row.values()):
+        return row
+    return {k: v.replace("\x00", "") if isinstance(v, str) else v for k, v in row.items()}
+
+
 def upsert(
     session: Session,
     model: type[Base],
@@ -501,6 +509,7 @@ def upsert(
     keys = list(key_cols)
     unique: dict[tuple, dict] = {}
     for row in rows:
+        row = _no_nul(row)
         unique[tuple(row[k] for k in keys)] = row
     stmt = insert(model).values(list(unique.values()))
     update_cols = list(update_cols)
