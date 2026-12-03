@@ -1,11 +1,15 @@
 import { Brain } from "lucide-react";
+import { aiList, aiText } from "@/lib/ai-text";
 import type { CreatorProfile, MonthMemory } from "@/lib/memory";
 import { ago, compact, score } from "@/lib/format";
 import { Empty, Panel } from "./ui";
 
-const List = ({ title, items }: { title: string; items?: string[] }) => !items?.length ? null : (
-  <div><div className="label mb-1.5">{title}</div><ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-2">{items.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
-);
+const List = ({ title, items }: { title: string; items?: unknown }) => {
+  const list = aiList(items);
+  return !list.length ? null : (
+    <div><div className="label mb-1.5">{title}</div><ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-2">{list.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+  );
+};
 
 /** Creator Memory: the AI's long-term understanding of this creator, built month by month. */
 export function MemoryPanel({ profile, months }: { profile: CreatorProfile | null; months: MonthMemory[] }) {
@@ -16,12 +20,12 @@ export function MemoryPanel({ profile, months }: { profile: CreatorProfile | nul
         <div className="space-y-5">
           {profile && (
             <div className="space-y-4">
-              {profile.one_line && <p className="text-[15px] font-medium text-ink">{profile.one_line}</p>}
+              {profile.one_line && <p className="text-[15px] font-medium text-ink">{aiText(profile.one_line)}</p>}
               <div className="grid gap-4 md:grid-cols-2">
-                {profile.creator && <div><div className="label mb-1.5">The creator</div><p className="text-[13.5px] text-ink-2">{profile.creator}</p></div>}
-                {profile.audience && <div><div className="label mb-1.5">The audience</div><p className="text-[13.5px] text-ink-2">{profile.audience}</p></div>}
+                {profile.creator && <div><div className="label mb-1.5">The creator</div><p className="text-[13.5px] text-ink-2">{aiText(profile.creator)}</p></div>}
+                {profile.audience && <div><div className="label mb-1.5">The audience</div><p className="text-[13.5px] text-ink-2">{aiText(profile.audience)}</p></div>}
               </div>
-              {profile.evolution && <div><div className="label mb-1.5">How it changed over time</div><p className="text-[13.5px] text-ink-2">{profile.evolution}</p></div>}
+              {profile.evolution && <div><div className="label mb-1.5">How it changed over time</div><p className="text-[13.5px] text-ink-2">{aiText(profile.evolution)}</p></div>}
               <div className="grid gap-4 md:grid-cols-3">
                 <List title="Strengths" items={profile.strengths} />
                 <List title="Keeps coming up: requests" items={profile.recurring_requests} />
