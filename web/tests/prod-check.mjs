@@ -63,10 +63,18 @@ for (const [device, opts] of [["desktop", { viewport: { width: 1440, height: 900
       mismatch = await page.evaluate(async () => {
         const html = await (await fetch(location.href, { credentials: "include" })).text();
         const server = new DOMParser().parseFromString(html, "text/html");
-        server.querySelectorAll("script, style, template").forEach((n) => n.remove());
-        const lines = (root) => (root.textContent ?? "").split(/\s{2,}|\n/).map((x) => x.trim()).filter(Boolean);
-        const sv = lines(server.body), cl = lines(document.body); const cs = new Set(cl), ss = new Set(sv);
-        return { only_server: sv.filter((x) => !cs.has(x)).slice(0, 15), only_browser: cl.filter((x) => !ss.has(x)).slice(0, 15) };
+        const texts = (doc) => { // every visible text piece, in order (not scripts or styles)
+          const out = []; const w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+          for (let n = w.nextNode(); n; n = w.nextNode()) {
+            if (n.parentElement?.closest("script, style, template, noscript")) continue;
+            const t = n.nodeValue.trim(); if (t) out.push(t.slice(0, 120));
+          }
+          return out;
+        };
+        const sv = texts(server), cl = texts(document);
+        const left = (a, b) => { const m = new Map(); for (const x of b) m.set(x, (m.get(x) ?? 0) + 1);
+          return a.filter((x) => { const k = m.get(x) ?? 0; if (k) { m.set(x, k - 1); return false; } return true; }); };
+        return { only_server: left(sv, cl).slice(0, 20), only_browser: left(cl, sv).slice(0, 20) };
       }).catch((e) => ({ error: String(e).slice(0, 200) }));
     }
     const problems = [status !== 200 && `HTTP ${status}`, info.login && "sent back to sign-in", info.broken && "error state shown",
