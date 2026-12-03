@@ -7,6 +7,7 @@ import { Reveal } from "@/components/Reveal";
 import { Empty, PageHeader, Panel } from "@/components/ui";
 import { ago, compact } from "@/lib/format";
 import { RankBars } from "@/components/signal/Viz";
+import { thumbUrl } from "@/lib/thumb-url";
 
 export const metadata = { title: "Competitor radar" };
 
@@ -68,7 +69,7 @@ export default async function RadarPage() {
                       <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-white/5">
                         {b.thumb && (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img loading="lazy" decoding="async" src={b.thumb} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                          <img loading="lazy" decoding="async" src={thumbUrl(b.id, b.thumb) ?? undefined} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
                         )}
                         <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 font-mono text-[10px] text-accent">{b.outlier.toFixed(1)}×</span>
                       </div>

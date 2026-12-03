@@ -7,6 +7,7 @@ import { SLOTS } from "@/lib/platform-math";
 import { Reveal } from "@/components/Reveal";
 import { Empty, PageHeader, Panel } from "@/components/ui";
 import { compact } from "@/lib/format";
+import { thumbUrl } from "@/lib/thumb-url";
 
 export const metadata = { title: "YouTube vs Instagram" };
 
@@ -99,7 +100,7 @@ export default async function PlatformsPage({ searchParams }: { searchParams: Pr
                     <div className="relative aspect-video overflow-hidden bg-black">
                       {x.from.thumbnail_url
                         // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={x.from.thumbnail_url} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" />
+                        ? <img src={thumbUrl(x.from.id, x.from.thumbnail_url) ?? undefined} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" />
                         : null}
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#05070d] via-transparent to-transparent" />
                       <div className="absolute bottom-3 left-3 flex items-center gap-2 text-[12px] font-medium">

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TimeBrush, type Window } from "./TimeBrush";
+import { utcDate } from "@/lib/utc-date";
 
 export type Kind = "bar" | "line" | "area";
 export type Series = {
@@ -39,8 +40,8 @@ function guessUnit(x: string[]): Unit {
 const toDate = (s: string) => new Date(/^\d{4}-\d{2}$/.test(s) ? `${s}-01T00:00:00Z` : `${s.slice(0, 10)}T00:00:00Z`);
 const fmt = (s: string, unit: Unit, long = false) => {
   const d = toDate(s);
-  if (unit === "month") return d.toLocaleDateString("en-GB", { month: long ? "long" : "short", year: long ? "numeric" : "2-digit", timeZone: "UTC" });
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(long ? { year: "numeric" } : {}), timeZone: "UTC" });
+  if (unit === "month") return utcDate(d.getTime(), { month: long ? "long" : "short", year: long ? "numeric" : "2-digit" });
+  return utcDate(d.getTime(), { day: true, month: "short", ...(long ? { year: "numeric" as const } : {}) });
 };
 const periodName = (unit: Unit, x: string) => (unit === "week" ? `Week of ${fmt(x, "day", true)}` : fmt(x, unit, true));
 

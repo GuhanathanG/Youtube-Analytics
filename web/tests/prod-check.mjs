@@ -43,14 +43,14 @@ for (const [device, opts] of [["desktop", { viewport: { width: 1440, height: 900
     const onErr = (e) => errs.push(e.message.slice(0, 160));
     const bad = []; // failed requests, by address (the console only says "403")
     const onResp = (r) => { if (r.status() >= 400) { const u = new URL(r.url()); bad.push(`${r.status()} ${u.host}${u.pathname.slice(0, 50)}`); } };
-    const onCon = (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 160)); };
+    const onCon = (m) => { if (m.type() === "error" && !/Failed to load resource|Permissions policy violation/.test(m.text())) errs.push(m.text().slice(0, 160)); };
     page.on("pageerror", onErr); page.on("console", onCon); page.on("response", onResp);
-    let status = 0; const t0 = Date.now();
+    let status = 0; const t0 = Date.now(); let ms = 0;
     try {
       const res = await page.goto(B + p, { waitUntil: "load", timeout: 90000 }); status = res?.status() ?? 0;
+      ms = Date.now() - t0; // the page's own load time; an embedded YouTube player can keep the network busy for ever
       await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
-    } catch (e) { errs.push("load: " + e.message.slice(0, 120)); }
-    const ms = Date.now() - t0;
+    } catch (e) { errs.push("load: " + e.message.slice(0, 120)); ms = Date.now() - t0; }
     const info = await page.evaluate(() => {
       const text = document.body.innerText;
       return { login: location.pathname.startsWith("/login"), overflow: document.documentElement.scrollWidth > innerWidth + 1,

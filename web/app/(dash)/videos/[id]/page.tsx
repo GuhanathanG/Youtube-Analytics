@@ -27,6 +27,7 @@ import {
   aspectCounts, comments, dailySentiment, emotionCounts, languageCounts, latestInsight, sentimentMix,
   video as getVideo, videoSnapshots, type CommentOrder, type Filters,
 } from "@/lib/queries";
+import { thumbUrl } from "@/lib/thumb-url";
 
 const TABS: { key: string; label: string; order: CommentOrder; extra: Partial<Filters> }[] = [
   { key: "liked", label: "👍 Most liked", order: "most_liked", extra: { topLevelOnly: true, hideSpam: true } },
@@ -79,7 +80,7 @@ export default async function VideoPage({ params, searchParams }:
                 <a href={postUrl(id)} target="_blank" rel="noreferrer" className="block h-full w-full">
                   {v.thumbnail_url
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={v.thumbnail_url} alt="" className="h-full w-full object-contain" referrerPolicy="no-referrer" />
+                    ? <img src={thumbUrl(id, v.thumbnail_url, "l") ?? undefined} alt="" className="h-full w-full object-contain" referrerPolicy="no-referrer" />
                     : <div className="grid h-full place-items-center text-ink-2">Open on Instagram</div>}
                 </a>
               ) : (

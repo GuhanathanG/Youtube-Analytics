@@ -28,6 +28,7 @@ import { channelVisual, type ChannelVisual } from "@/lib/channel-visual";
 import { Empty, Panel, Stat, Tag } from "@/components/ui";
 import { compact, date, duration, score } from "@/lib/format";
 import { channel as getChannel, channelSnapshots, latestInsight, videos as getVideos } from "@/lib/queries";
+import { thumbUrl } from "@/lib/thumb-url";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const c = await getChannel((await params).id);
@@ -222,7 +223,7 @@ async function VideoTable({ id, all }: { id: string; all: boolean }) {
                           <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg bg-white/5">
                             {v.thumbnail_url && (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img loading="lazy" decoding="async" src={v.thumbnail_url} alt="" className="h-full w-full object-cover" />
+                              <img loading="lazy" decoding="async" src={thumbUrl(v.id, v.thumbnail_url) ?? undefined} alt="" className="h-full w-full object-cover" />
                             )}
                             <span className="absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 font-mono text-[10px]">{duration(v.duration)}</span>
                             <Play size={16} className="absolute inset-0 m-auto text-white opacity-0 transition group-hover:opacity-100" />

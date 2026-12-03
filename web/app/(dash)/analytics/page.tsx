@@ -16,6 +16,7 @@ import { thumbnailsFor } from "@/lib/thumbnails";
 import { THUMB_FEATURES, featureLift } from "@/lib/analytics-math";
 import { compact, score } from "@/lib/format";
 import { channels as getChannels } from "@/lib/queries";
+import { thumbUrl } from "@/lib/thumb-url";
 
 export const metadata = { title: "Analytics" };
 
@@ -29,7 +30,7 @@ function VideoRow({ v }: { v: VideoPerf }) {
     <li className="flex items-center gap-3 py-2">
       {v.thumbnail_url
         // eslint-disable-next-line @next/next/no-img-element
-        ? <img loading="lazy" decoding="async" src={v.thumbnail_url} alt="" className="h-9 w-16 shrink-0 object-cover ring-1 ring-white/10" />
+        ? <img loading="lazy" decoding="async" src={thumbUrl(v.id, v.thumbnail_url, "t") ?? undefined} alt="" className="h-9 w-16 shrink-0 object-cover ring-1 ring-white/10" />
         : <div className="h-9 w-16 shrink-0 bg-white/5" />}
       <Link href={`/videos/${v.id}`} className="min-w-0 flex-1 truncate text-[14px] text-ink hover:text-accent">{v.title}</Link>
       <span className="hidden font-mono text-[10.5px] tabular text-ink-3 sm:inline">{compact(v.views)} views</span>

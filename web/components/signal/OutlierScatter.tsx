@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TimeBrush, type Window } from "./TimeBrush";
+import { parseUtc, utcDate } from "@/lib/utc-date";
 
 type V = { id: string; title: string; outlier: number | null; views: number; date: string | null; channel?: string };
 const mult = (x: number) => `${x >= 10 ? Math.round(x) : x.toFixed(1)}×`;
@@ -15,7 +16,7 @@ const colorOf = (x: number) => (x >= 2 ? "#ff3d7f" : x >= 1 ? "#22e1ff" : "#6b6b
  */
 export function OutlierScatter({ videos, height = 360 }: { videos: V[]; height?: number }) {
   const items = useMemo(() => videos.filter((v) => v.date && v.outlier !== null && Number.isFinite(v.outlier) && v.outlier > 0)
-    .map((v) => ({ ...v, t: Date.parse(v.date!) })).sort((a, b) => a.t - b.t), [videos]);
+    .map((v) => ({ ...v, t: parseUtc(v.date!) })).sort((a, b) => a.t - b.t), [videos]);
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(820);
   const [hover, setHover] = useState<string | null>(null);
@@ -28,7 +29,7 @@ export function OutlierScatter({ videos, height = 360 }: { videos: V[]; height?:
   const t0 = items[0]?.t ?? 0, t1 = items[items.length - 1]?.t ?? 0;
   const nb = Math.max(1, Math.ceil((t1 - t0) / (7 * DAY)) + 1);
   const bins = useMemo(() => { const c = Array(nb).fill(0); for (const v of items) c[Math.floor((v.t - t0) / (7 * DAY))]++; return c as number[]; }, [items, nb, t0]);
-  const binLabel = (i: number) => new Date(t0 + i * 7 * DAY).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const binLabel = (i: number) => utcDate(t0 + i * 7 * DAY, { day: true, month: "short", year: "numeric" });
   const [win, setWin] = useState<Window>([0, nb - 1]);
   useEffect(() => setWin([0, nb - 1]), [nb]);
 
@@ -77,7 +78,7 @@ export function OutlierScatter({ videos, height = 360 }: { videos: V[]; height?:
           <text x={12} y={M.t + ih / 2} fontSize={10} fill="#8a8a93" fontFamily="var(--f-mono)" textAnchor="middle" transform={`rotate(-90 12 ${M.t + ih / 2})`} letterSpacing="1">VIEWS VS USUAL</text>
           {xT.map((t) => (
             <text key={t} x={X(t)} y={height - 10} textAnchor="middle" fontSize={10.5} fill="#8a8a93" fontFamily="var(--f-mono)">
-              {new Date(t).toLocaleDateString("en-GB", monthly ? { month: "short", year: "2-digit", timeZone: "UTC" } : { day: "numeric", month: "short", timeZone: "UTC" })}</text>
+              {utcDate(t, monthly ? { month: "short", year: "2-digit" } : { day: true, month: "short" })}</text>
           ))}
           {shown.map((v, i) => (
             <Link key={v.id} href={`/videos/${v.id}`} className="sc-dot" onPointerEnter={() => setHover(v.id)} onPointerLeave={() => setHover(null)}>
@@ -91,7 +92,7 @@ export function OutlierScatter({ videos, height = 360 }: { videos: V[]; height?:
           <div className="pointer-events-none absolute z-10 max-w-[280px] border px-3 py-2.5 text-[12px]"
             style={{ top: Math.max(0, Y(h.outlier!) - 70), ...(X(h.t) > w * 0.6 ? { right: w - X(h.t) + 14 } : { left: X(h.t) + 14 }), background: "rgba(7,7,10,.94)", borderColor: "var(--hair-2)" }}>
             <div className="text-ink">{h.title}</div>
-            <div className="mt-1 font-mono text-[11px] text-ink-3">{new Date(h.t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}{h.channel ? ` · ${h.channel}` : ""}</div>
+            <div className="mt-1 font-mono text-[11px] text-ink-3">{utcDate(h.t, { day: true, month: "short", year: "numeric" })}{h.channel ? ` · ${h.channel}` : ""}</div>
             <div className="mt-1.5 flex gap-4 tabular"><span style={{ color: colorOf(h.outlier!) }}>{mult(h.outlier!)} usual</span><span>{h.views.toLocaleString("en")} views</span></div>
           </div>
         )}
