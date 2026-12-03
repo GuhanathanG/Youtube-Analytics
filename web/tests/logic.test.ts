@@ -312,8 +312,8 @@ const old = `https://scontent.cdninstagram.com/v/x.jpg?stp=a&oe=${hex(now - 86_4
 const fresh = `https://scontent.cdninstagram.com/v/x.jpg?oe=${hex(now + 5 * 86_400_000)}`;
 assert.equal(expired(old, now), true);
 assert.equal(expired(fresh, now), false);
-assert.equal(thumbUrl("ig_DFXpVcgSP4X", old, "m", now), "https://www.instagram.com/p/DFXpVcgSP4X/media/?size=m");
+assert.equal(thumbUrl("ig_DFXpVcgSP4X", old, "m", now), "/api/ig-img?c=DFXpVcgSP4X&s=m");
 assert.equal(thumbUrl("ig_DFXpVcgSP4X", fresh, "m", now), fresh);
-assert.equal(thumbUrl("ig_DFXpVcgSP4X", null, "l", now), "https://www.instagram.com/p/DFXpVcgSP4X/media/?size=l");
+assert.equal(thumbUrl("ig_DFXpVcgSP4X", null, "l", now), "/api/ig-img?c=DFXpVcgSP4X&s=l");
 assert.equal(thumbUrl("dQw4w9WgXcQ", "https://i.ytimg.com/vi/x/hqdefault.jpg", "m", now), "https://i.ytimg.com/vi/x/hqdefault.jpg");
 assert.equal(thumbUrl("dQw4w9WgXcQ", null, "m", now), null);
