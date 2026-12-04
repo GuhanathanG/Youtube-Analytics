@@ -47,6 +47,12 @@ COMMENT_UPDATE_COLS = [
 ]
 
 
+def collected_channels() -> tuple:
+    """Filter for channels whose comments are collected: active YouTube, not competitors or training-only."""
+    return (Channel.active.is_(True), Channel.platform.is_(None),
+            or_(Channel.role.is_(None), Channel.role.not_in(["competitor", "training"])))
+
+
 def history_days() -> int:
     """How many days of comment history to download (Lean mode). Older comments live as totals and in the archive."""
     return int(os.environ.get("HISTORY_DAYS", "90"))
@@ -292,9 +298,7 @@ class Syncer:
     # -- comments ------------------------------------------------------------------
     def _active_channel_ids(self) -> list[str]:
         """Channels whose comments are collected (YouTube, not competitors or training-only channels)."""
-        return list(self.s.scalars(select(Channel.id).where(
-            Channel.active.is_(True), Channel.platform.is_(None),
-            or_(Channel.role.is_(None), Channel.role.not_in(["competitor", "training"])))).all())
+        return list(self.s.scalars(select(Channel.id).where(*collected_channels())).all())
 
     def sync_new_comments(self) -> None:
         """Pick up comments posted since the last run."""

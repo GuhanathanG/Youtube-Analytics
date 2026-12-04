@@ -253,3 +253,17 @@ def test_engagement_refresh_picks_up_new_replies_and_likes(session, settings, mo
     session.commit()
     Syncer(session, yt, settings).refresh_engagement()
     assert "commentThreads" not in yt.calls
+
+
+def test_history_left_ignores_competitors(session):
+    # Competitors' comment history is never downloaded, so it must not count as "left" (the catch-up job
+    # loops until this reaches 0).
+    from ytanalytics.sync import collected_channels
+
+    session.add_all([Channel(id=CID, title="Own", active=True), Channel(id=CID2, title="Rival", active=True, role="competitor")])
+    session.add_all([Video(id="own1", channel_id=CID, title="a", comments_backfilled=False, comments_disabled=False),
+                     Video(id="riv1", channel_id=CID2, title="b", comments_backfilled=False, comments_disabled=False)])
+    session.commit()
+    left = session.scalar(select(func.count()).select_from(Video).join(Channel, Channel.id == Video.channel_id).where(
+        *collected_channels(), Video.comments_backfilled.is_(False), Video.comments_disabled.is_(False)))
+    assert left == 1
