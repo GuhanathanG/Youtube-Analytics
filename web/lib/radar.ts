@@ -56,8 +56,10 @@ export async function computeRadar(mine: string): Promise<Radar> {
     if (v.channel_id === mine) continue;
     const o = outlierOf.get(v.id);
     if (o === undefined || o < 1.5) continue;
+    // A rival's own name (most titles end "| Deepika Venkatachalam") isn't a topic.
+    const own = new Set(titleWords(String(chans.find((c) => c.id === v.channel_id)?.title ?? "")));
     for (const w of titleWords(v.title)) {
-      if (myWords.has(w) || w.length < 4) continue;
+      if (myWords.has(w) || own.has(w) || w.length < 4) continue;
       const g = gap.get(w) ?? { videos: 0, lift: [] };
       g.videos++; g.lift.push(o); gap.set(w, g);
     }

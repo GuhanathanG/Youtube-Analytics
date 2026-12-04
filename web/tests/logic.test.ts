@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { quickLabel } from "../lib/quick-labels.ts";
 import { parseUtc, utcDate } from "../lib/utc-date.ts";
 import { clip, initial } from "../lib/clip.ts";
+import { mergeEnglish } from "../lib/queries-shared.ts";
 import { thumbUrl, expired } from "../lib/thumb-url.ts";
 import { pickGeminiModels } from "../lib/gemini-models.ts";
 import { healthScore, normalizeBrand } from "../lib/health-math.ts";
@@ -328,3 +329,11 @@ assert.equal(clip(null, 5), "");
 assert.equal(initial("🎃 Pumpkin"), "🎃");
 assert.equal(initial("Ram"), "R");
 assert.equal(initial(""), "");
+
+// Comment languages: "en" and "en-Latn" are one English entry (the filter showed "English" twice)
+{
+  const m = mergeEnglish([{ code: "ta-Latn", comments: 50, avg: 0.2 }, { code: "en", comments: 30, avg: 0.5 }, { code: "en-Latn", comments: 10, avg: -0.5 }]);
+  assert.deepEqual(m.map((r) => [r.code, r.comments]), [["ta-Latn", 50], ["en", 40]]);
+  assert.equal(m[1].avg, 0.25);
+  assert.deepEqual(mergeEnglish([{ code: "en-Latn", comments: 3, avg: null }]).map((r) => r.code), ["en"]);
+}

@@ -4,7 +4,7 @@ import { cached, within } from "./cache";
 import { ensureSummary, summaries } from "./summary";
 import { archiveConfigured, searchArchive } from "./archive";
 
-import { ASPECT_LABELS, EMOTIONS, languageName } from "./queries-shared";
+import { ASPECT_LABELS, EMOTIONS, languageName, mergeEnglish } from "./queries-shared";
 export { ASPECT_LABELS, EMOTIONS, LANGUAGE_NAMES, languageName } from "./queries-shared";
 
 export function quotaDay(d = new Date()): string {
@@ -34,7 +34,8 @@ function where(f: Filters) {
   if (f.videoId) parts.push(db`c.video_id = ${f.videoId}`);
   if (f.since) parts.push(db`c.published_at >= ${f.since.toISOString().slice(0, 19)}`);
   if (f.sentiment) parts.push(db`c.sentiment = ${f.sentiment}`);
-  if (f.language) parts.push(db`c.language = ${f.language}`);
+  // "en-Latn" is plain English written in English letters: the filter treats both tags as English.
+  if (f.language) parts.push(f.language === "en" ? db`c.language in ('en', 'en-Latn')` : db`c.language = ${f.language}`);
   if (f.emotion) parts.push(db`c.emotion = ${f.emotion}`);
   if (f.flag && FLAG_COLUMNS[f.flag]) parts.push(db`${db(FLAG_COLUMNS[f.flag])} = true`);
   if (f.hideSpam) parts.push(db`(c.is_spam is null or c.is_spam = false)`);
@@ -229,6 +230,10 @@ export async function sentimentMix(f: Filters): Promise<Mix> {
 }
 
 export async function languageCounts(f: Filters) {
+  return mergeEnglish(await languageCountsRaw(f));
+}
+
+async function languageCountsRaw(f: Filters) {
   if (f.channelId && summaryOnly(f)) {
     const x = (await summaries()).get(f.channelId);
     if (x) return x.languages.map((l) => ({ code: l.code, name: languageName(l.code), comments: l.comments, avg: l.avg }));

@@ -31,7 +31,10 @@ export const TITLE_FEATURES: { key: string; label: string; test: (t: string) => 
 ];
 
 const TITLE_STOP = new Set(("the a an and or of to in on for with at by from is are this that it my your our i you we " +
-  "vs part new video official full shorts short ft feat how what why when").split(" "));
+  "vs part new video official full shorts short ft feat how what why when " +
+  // common function words: not topics, and not what made a title work
+  "been was were will would could should have has had not but just than then they them their there its into " +
+  "about after before only also very more most some any all can does did her his she him who which these those").split(" "));
 
 export function titleWords(title: string): string[] {
   return [...new Set((title.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter((w) => !TITLE_STOP.has(w) && !/^\d+$/.test(w)))];

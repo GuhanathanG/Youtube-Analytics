@@ -58,7 +58,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
                 <Link key={c.id} href={toggle(c.id)} scroll={false}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-[13px] transition ${i >= 0 ? "border-line-2 bg-white/[0.06] text-ink" : "border-line text-ink-3 hover:text-ink-2"}`}>
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: i >= 0 ? SERIES[i] : "transparent", border: i >= 0 ? "none" : "1px solid #7c869b" }} />
-                  {c.title}
+                  {c.title}{c.id.startsWith("ig_") ? <span className="text-ink-3"> · Instagram</span> : <span className="text-ink-3"> · YouTube</span>}
                 </Link>
               );
             })}
