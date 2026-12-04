@@ -281,8 +281,12 @@ def main(argv: list[str] | None = None) -> int:
 
             print(1 if alive(session, args.minutes) else 0)
         elif args.cmd == "history-left":
+            # Same channels the download works on: competitors' comment history is never fetched, so
+            # counting it would keep the catch-up job looping for hours.
+            from .sync import collected_channels
+
             n = session.scalar(select(func.count()).select_from(Video).join(Channel, Channel.id == Video.channel_id).where(
-                Channel.active.is_(True), Channel.platform.is_(None), Video.comments_backfilled.is_(False), Video.comments_disabled.is_(False)))
+                *collected_channels(), Video.comments_backfilled.is_(False), Video.comments_disabled.is_(False)))
             print(int(n or 0))
         elif args.cmd == "transcripts":
             import time as _t
