@@ -46,11 +46,13 @@ export function OutlierScatter({ videos, height = 360 }: { videos: V[]; height?:
   const yT = [0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 32].filter((t) => Math.log2(t) >= yLo && Math.log2(t) <= yHi);
   const span = (hi - lo) / DAY, monthly = span > 120;
   const xT: number[] = [];
+  let stepM = 1;
   const maxTicks = Math.max(2, Math.floor(iw / 72));
   { const d = new Date(lo); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0);
-    const stepM = [1, 2, 3, 6, 12].find((s) => span / 30.4 / s <= maxTicks) ?? 12;
+    stepM = [1, 2, 3, 6, 12].find((s) => span / 30.4 / s <= maxTicks) ?? 12;
     if (monthly) { for (let k = 0; k < 60; k++) { const t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k * stepM, 1); if (t > hi) break; if (t >= lo) xT.push(t); } }
     else { const step = [7, 14, 28].find((s) => span / s <= maxTicks) ?? 28; for (let t = lo; t < hi; t += step * DAY) xT.push(t); } }
+  const yearly = monthly && stepM >= 12; // ticks a year apart: "2019", not "Nov 19" (read as 19 November)
   const breakouts = shown.filter((v) => v.outlier! >= 2).length, above = shown.filter((v) => v.outlier! >= 1).length;
   const h = shown.find((v) => v.id === hover);
   const dens = Math.min(1, Math.sqrt((iw * ih) / Math.max(1, shown.length) / 900)); // smaller dots when crowded
@@ -78,7 +80,7 @@ export function OutlierScatter({ videos, height = 360 }: { videos: V[]; height?:
           <text x={12} y={M.t + ih / 2} fontSize={10} fill="#8a8a93" fontFamily="var(--f-mono)" textAnchor="middle" transform={`rotate(-90 12 ${M.t + ih / 2})`} letterSpacing="1">VIEWS VS USUAL</text>
           {xT.map((t) => (
             <text key={t} x={X(t)} y={height - 10} textAnchor="middle" fontSize={10.5} fill="#8a8a93" fontFamily="var(--f-mono)">
-              {utcDate(t, monthly ? { month: "short", year: "2-digit" } : { day: true, month: "short" })}</text>
+              {utcDate(t, !monthly ? { day: true, month: "short" } : yearly ? { year: "numeric" } : { month: "short", year: "numeric" })}</text>
           ))}
           {shown.map((v, i) => (
             <Link key={v.id} href={`/videos/${v.id}`} className="sc-dot" onPointerEnter={() => setHover(v.id)} onPointerLeave={() => setHover(null)}>

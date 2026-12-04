@@ -46,7 +46,7 @@ export default async function KeywordsPage({ searchParams }: { searchParams: Pro
                 <Gauge value={report.demand} label={report.label} />
               </Panel></Reveal>
               <Reveal delay={0.05}><Panel title="Opportunity" subtitle="Demand, plus how this topic performed in your niche">
-                <Gauge value={report.opportunity} label={report.opportunity >= report.demand + 5 ? "Proven in your niche" : report.opportunity <= report.demand - 5 ? "Underperformed in your niche" : "Untested in your niche"} />
+                <Gauge value={report.opportunity} label={report.niche.videos < 2 ? "Untested in your niche" : report.opportunity >= report.demand + 5 ? "Proven in your niche" : report.opportunity <= report.demand - 5 ? "Underperformed in your niche" : "About usual in your niche"} />
               </Panel></Reveal>
               <Reveal delay={0.1}><Panel title="In your niche" subtitle="Tracked uploads whose title uses it">
                 {report.niche.videos ? (
