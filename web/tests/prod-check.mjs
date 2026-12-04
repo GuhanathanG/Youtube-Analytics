@@ -141,6 +141,18 @@ if (weekday === "Thu") {
     await pg.waitForTimeout(90000); return mainText();
   });
 }
+if (weekday === "Fri") { // Market deep dive: outlier filters, 3 keyword searches, a rival comparison
+  for (const [period, min] of [["30", "2"], ["all", "5"]]) {
+    await step(`Outliers: last ${period} days, at least ${min}×`, async () => {
+      await pg.goto(`${B}/outliers?period=${period}&min=${min}&format=all&who=all`); await pg.waitForLoadState("networkidle").catch(() => {}); return mainText();
+    });
+  }
+  const KEYWORDS = [["tamil couple vlog", "ram jaanu", "tamil comedy shorts"], ["tamil prank", "couple goals tamil", "tamil family vlog"]][Math.floor(day / 7) % 2];
+  for (const k of KEYWORDS) {
+    await step(`Keywords: "${k}"`, async () => { await pg.goto(`${B}/keywords?q=${encodeURIComponent(k)}`); await pg.waitForLoadState("networkidle").catch(() => {}); return mainText(); });
+  }
+  if (yt && rival) await step("Compare with the rival", async () => { await pg.goto(`${B}/compare?c=${yt}&c=${rival}`); await pg.waitForLoadState("networkidle").catch(() => {}); return mainText(); });
+}
 writeFileSync(`${OUT}/scenario.json`, JSON.stringify(scenario, null, 1));
 await ctxS.close();
 await b.close();
