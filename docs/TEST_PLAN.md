@@ -65,6 +65,7 @@ does the day's actions on the real site:
 - the Packaging Lab scoring the channel's last 5 real titles;
 - one Ask AI question from the customer's list;
 - on Thursdays, a Studio plan from the top audience request.
+- on Fridays, two Outliers filters, three keyword searches and a rival comparison.
 
 It saves what the site answered (`scenario.json`) and screenshots. Claude then judges every answer for truth and
 usefulness against the database, YouTube and the comments. Settings are never changed, and nothing is deleted.

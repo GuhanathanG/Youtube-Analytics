@@ -18,6 +18,16 @@ export const languageName = (c: string | null) => {
   return script === "Latn" ? (base === "en" ? name : `${name} (English letters)`) : name;
 };
 
+/** "en" and "en-Latn" are both English: one entry (the filter matches both). */
+export function mergeEnglish<T extends { code: string; comments: number; avg: number | null }>(rows: T[]): T[] {
+  const en = rows.filter((r) => r.code === "en" || r.code === "en-Latn");
+  if (en.length < 2) return rows.map((r) => (r.code === "en-Latn" ? { ...r, code: "en" } : r));
+  const comments = en.reduce((n, r) => n + r.comments, 0);
+  const avg = comments ? en.reduce((t, r) => t + (r.avg ?? 0) * r.comments, 0) / comments : null;
+  const merged = { ...en[0], code: "en", comments, avg };
+  return [...rows.filter((r) => r.code !== "en" && r.code !== "en-Latn"), merged].sort((x, y) => y.comments - x.comments);
+}
+
 export const ASPECT_LABELS: Record<string, string> = {
   content: "Content", host: "Host / creator", editing: "Editing", audio: "Audio",
   video_quality: "Video quality", thumbnail_title: "Thumbnail & title", length_pacing: "Length & pacing",

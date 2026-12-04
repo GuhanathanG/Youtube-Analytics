@@ -2,7 +2,7 @@ import "server-only";
 import { stored } from "./stored";
 import { outlierData } from "./outliers";
 import { demandLabel, demandScore, norm, opportunity, prefixesOf, titleMatches } from "./keyword-math";
-import { median } from "./analytics-math";
+import { median, titleWords } from "./analytics-math";
 import type { Scored } from "./outlier-math";
 
 /**
@@ -59,10 +59,12 @@ async function computeReport(k: string): Promise<KeywordReport> {
 export async function seedKeywords(limit = 10): Promise<string[]> {
   const data = await outlierData();
   const counts = new Map<string, number>();
+  // Channel names and handles ("| @ramwithjaanu", "| Keerthi Shrathah") end most titles: they aren't topics.
+  const names = new Set(data.channels.flatMap((c) => [...titleWords(c.title), norm(c.title).replace(/[^\p{L}\p{N}]/gu, "")]));
   for (const v of data.scored) {
     if (v.score < 2) continue;
-    for (const w of norm(v.title).replace(/[^\p{L}\p{N} ]/gu, " ").split(" ")) {
-      if (w.length < 4 || /^\d+$/.test(w)) continue;
+    for (const w of titleWords(v.title)) {
+      if (w.length < 4 || names.has(w) || /^(shorts?|reels?|vlogs?)$/.test(w)) continue;
       counts.set(w, (counts.get(w) ?? 0) + 1);
     }
   }

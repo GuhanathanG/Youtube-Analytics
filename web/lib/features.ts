@@ -83,7 +83,7 @@ export async function predictions(channelId?: string): Promise<Prediction[]> {
       const ratios = peers.filter((p) => Number(p.views_then) > 0).map((p) => Number(p.views_final) / Number(p.views_then)).sort((a, b) => a - b);
       const ratio = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 1 / curveAt(DEFAULT_CURVE, age);
       projected = age >= 168 ? Number(v.views) : Number(v.views) * Math.max(1, ratio);
-      basis = `compared with ${peers.length} earlier videos at the same age`;
+      basis = `${peers.length} earlier videos at the same age`;
     } else {
       const [m] = await db`
         select percentile_cont(0.5) within group (order by view_count)::float8 as median
@@ -93,7 +93,7 @@ export async function predictions(channelId?: string): Promise<Prediction[]> {
       const share = curveAt(DEFAULT_CURVE, Math.min(age, 168));
       if (m?.median) expected = Number(m.median) * share;
       projected = Number(v.views) / Math.max(share, 0.05);
-      basis = "typical YouTube curve (gets more accurate as tracking history builds up)";
+      basis = "a typical view curve (gets more accurate as tracking history builds up)";
     }
     // Under 3 hours old, early views swing too much to say anything useful.
     const tooEarly = age < 3;

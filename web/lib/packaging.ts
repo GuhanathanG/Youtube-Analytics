@@ -60,6 +60,6 @@ export function scoreTitle(title: string, ctx: TitleContext): TitleScore {
 export function demandWords(texts: string[], limit = 12): string[] {
   const counts = new Map<string, number>();
   for (const text of texts) for (const w of titleWords(text)) counts.set(w, (counts.get(w) ?? 0) + 1);
-  return [...counts.entries()].filter(([w, n]) => n >= 2 && !/^(please|make|video|bro|anna|bhai|sir|can|you|next|when|will|one|also|more)$/.test(w))
+  return [...counts.entries()].filter(([w, n]) => n >= 2 && !/^(please|pls|plz|make|video|videos|bro|anna|akka|bhai|sir|sis|guys|can|you|next|when|will|one|also|more|tell|happened|know|want|upload|like|why|where)$/.test(w))
     .sort((a, b) => b[1] - a[1]).slice(0, limit).map(([w]) => w);
 }

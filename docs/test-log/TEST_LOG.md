@@ -117,3 +117,28 @@ count (above 100% because replies are counted too). No uploads missed.
 ### 3 Dec: daily test switched back on, fully unattended
 - The daily review no longer queries the database directly (that needed approvals). The live-site check saves `review.json` (read-only database facts) with its other results, and the review reads only that.
 - Supabase lifted the egress restriction on 3 Dec (billing cycle reset).
+
+### Day 7 · Fri 4 Dec · Arun (desktop) and Kavya (phone) · deep dive: Market
+
+**Accuracy against YouTube:** no problems. Subscribers match exactly (Ram With Jaanu 2.49M, Keerthi Shrathah 1.68M), video totals match, no uploads missed. **Site check: 70/70**, median load 1.0 s.
+
+| Feature | Verdict | Notes |
+|---|---|---|
+| Comment labels (10 spot-checked) | ✅ 9/10 | Tanglish read well ("Epo marriage pana poringa" → question, "romba over poguthu" → negative). Miss: "Eating challenge please" marked positive (a neutral request). |
+| Ask AI ("negative comments to reply to today?") | ⚠️ | Found the one real critique today (a long Tamil comment, translated correctly) [1]. But [2] is an old comment saying the new videos "feel fake", cited as warm nostalgia. 3/4 citations support the answer. |
+| Comment search ("super") | ✅ / fixed | Results are right. The language filter listed **English twice** (`en` and `en-Latn`); fixed: one English entry that matches both. |
+| Video pages (3 newest, Instagram) | ⚠️ / fixed | Forecasts disagree on one page: 0.4× usual, "0.9× normal", 418K vs 585K by day 30 (known proposal). Wording fixed: "Estimate based on compared with…", and "typical YouTube curve" on Instagram posts. |
+| Outliers (30 days ≥2×, all time ≥5×) | ✅ / fixed | Multiples check out (e.g. 271.9K vs normal 20K = 14×). All-time chart axis read "Nov 17, Nov 18…" (years); fixed to "2017, 2018…". The all-time view took ~32 s to settle. |
+| Keywords (3 searches) | ⚠️ / fixed | Demand scores plausible and related searches real. **Bug:** "Untested in your niche" next to 21 and 800 tracked uploads; fixed. Ideas "from your niche's breakouts" were channel names and "with"; fixed. |
+| Radar | ✅ / fixed | Pace and breakouts right. "Topic gaps" listed the rival's own name ("deepika", "venkatachalam"); fixed, plus common words ("been", "her"). |
+| Compare (Keerthi vs rival) | ✅ / fixed | Numbers consistent. Chips showed "Ram With Jaanu" and "Keerthi Shrathah" twice; now marked YouTube / Instagram. |
+| Packaging Lab | ⚠️ | Same as Day 6. "Proven word: her" and "viewers ask about: aunty, happened, tell" now filtered out. Format confounding stays a proposal. |
+
+**Technical:**
+- Runs (24 h): the 15 sync failures were all before last night's NUL fix; all syncs since pass. Pulse Analyst failed once at 21:29 UTC (Supabase dropped the connection while saving release 17); the watchdog's retry succeeded.
+- Today's scheduled site check didn't start by 09:53 India time (GitHub timer delay); started by hand.
+- Database 135 MB of 500. Quota 1,900 units (3 Dec). All comments AI-read (no backlog).
+- Models: Pulse Analyst 17 adopted (summary overlap 0.18, valid JSON 88%); Creator YouTube 58.8% vs 58.5% guess; Creator Instagram 57.4% vs 53.2%; Pulse Reader 0.746 (adopted 2 Dec); live agreement 75.9% on 3,214 comments (still paused).
+- Old Ram With Jaanu comments: 45,286 stored (40,131 two days ago); the download continues.
+
+**Customer insight:** for Market, Arun trusts Outliers and Radar (the multiples are honest and the rivals' breakouts are real). He wouldn't act on Keywords or Packaging Lab yet: their hints were dominated by channel names and filler words. With those filtered out, they're worth another look next Friday.
