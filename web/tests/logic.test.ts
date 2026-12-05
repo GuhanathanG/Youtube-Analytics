@@ -97,6 +97,7 @@ assert.ok(pkStrong.good.some((g) => g.includes("budget")) && pkStrong.good.some(
 assert.ok(pkWeak.fix.some((f) => f.includes("vlog")) && pkWeak.fix.some((f) => f.includes("emoji")));
 assert.ok(scoreTitle("THIS IS ALL CAPS SHOUTING TITLE", tctx).fix.some((f) => f.includes("capitals")));
 assert.equal(scoreTitle("", tctx).score, 0);
+assert.deepEqual(demandWords(["ram anna jaanu akka trip plan", "jaanu trip vlog", "ram trip"], 12, ["Ram With Jaanu", "@ramwithjaanu"]), ["trip"]);
 assert.deepEqual(demandWords(["please make camera test", "camera test video please", "battery life?", "battery backup"]).slice(0, 3).sort(),
   ["battery", "camera", "test"]);
 

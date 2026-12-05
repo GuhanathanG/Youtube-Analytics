@@ -222,12 +222,14 @@ function postTitle(p: IgPost) {
   return (first ? first.slice(0, 200) : `${kind} ${p.shortCode ?? ""}`.trim()) || "Instagram post";
 }
 
+// A provider that doesn't report a post's comment count (Bright Data's profile scrape) leaves the last known
+// count alone: writing 0 made every post look comment-free, so no comments were fetched for it.
 async function savePosts(channelId: string, posts: IgPost[]): Promise<number> {
   const rows = posts.filter((p) => p.shortCode && !p.error && p.shortCode.length <= 29).map((p) => ({
     id: `ig_${p.shortCode}`, channel_id: channelId, title: postTitle(p), description: p.caption ?? null,
     published_at: ts(p.timestamp), duration: p.videoDuration ? `PT${Math.round(p.videoDuration)}S` : null,
     thumbnail_url: p.displayUrl ?? null, view_count: num(p.videoPlayCount ?? p.videoViewCount), like_count: num(p.likesCount),
-    comment_count: num(p.commentsCount) ?? 0, stats_updated_at: nowSql(), comments_disabled: !!p.isCommentsDisabled,
+    comment_count: num(p.commentsCount), stats_updated_at: nowSql(), comments_disabled: !!p.isCommentsDisabled,
     comments_backfilled: true, tags: p.hashtags?.length ? p.hashtags.join("|").slice(0, 2000) : null,
     media_url: p.videoUrl && /^https?:\/\//.test(p.videoUrl) ? p.videoUrl.slice(0, 2000) : null,
   }));
@@ -237,7 +239,7 @@ async function savePosts(channelId: string, posts: IgPost[]): Promise<number> {
   const res = await db`insert into videos ${db(unique)}
     on conflict (id) do update set title = excluded.title, description = excluded.description, thumbnail_url = excluded.thumbnail_url,
       view_count = coalesce(excluded.view_count, videos.view_count), like_count = coalesce(excluded.like_count, videos.like_count),
-      comment_count = excluded.comment_count, stats_updated_at = excluded.stats_updated_at, comments_disabled = excluded.comments_disabled,
+      comment_count = coalesce(excluded.comment_count, videos.comment_count), stats_updated_at = excluded.stats_updated_at, comments_disabled = excluded.comments_disabled,
       tags = coalesce(excluded.tags, videos.tags), media_url = coalesce(excluded.media_url, videos.media_url)
     returning id, (xmax = 0) as inserted`;
   // Growth over time, like YouTube (at most every 30 minutes per post).

@@ -142,3 +142,28 @@ count (above 100% because replies are counted too). No uploads missed.
 - Old Ram With Jaanu comments: 45,286 stored (40,131 two days ago); the download continues.
 
 **Customer insight:** for Market, Arun trusts Outliers and Radar (the multiples are honest and the rivals' breakouts are real). He wouldn't act on Keywords or Packaging Lab yet: their hints were dominated by channel names and filler words. With those filtered out, they're worth another look next Friday.
+
+### Day 8 · Sat 5 Dec · Kavya (phone) and Arun (desktop) · deep dive: Platforms
+
+**Accuracy against YouTube:** no problems. Subscribers match exactly, video totals match, no uploads missed; newest videos' views within 0.2 % and comments 100 % collected. **Site check: 63/70** on the first run; all 7 failures were one Instagram thumbnail per page (404 from our image route), median load 0.8 s.
+
+| Feature | Verdict | Notes |
+|---|---|---|
+| Instagram post pages (3 newest) | ❌ / fixed | "COMMENTS 109 · **0 on Instagram**" on a 1.2M-view reel, comment rate 0.00 %. Since 3 Dec only Bright Data still has credits, and its profile scrape has no per-post comment count; it was saved as 0, so no new Instagram post looked like it had comments and none were fetched. Fixed: an unknown count keeps the last known one, and the page says "count not reported" instead of 0. |
+| Instagram thumbnails | ⚠️ / fixed | One image per Instagram page missing. The posts exist; Instagram rate-limits our server now and then (429 → login page), and the failure was cached for an hour. Fixed: one retry, failure cached 10 min. The site check now records which post failed. |
+| YT vs IG (Keerthi YouTube vs Karpagam Instagram) | ⚠️ | Numbers and heat maps render. "Carry it across" tells Keerthi to post Karpagam's reel as a Short: the check pairs two different creators, so the advice can't apply (test setup; the page could warn when the accounts aren't the same person — proposal). One card claims 576.7×, not verified today. |
+| Comment search ("next video") | ⚠️ | Results relevant (requests and questions labelled right). One translation wrong: "I bought a new phone, the first video I watched on it was yours, talk about it in the next video" came out as "…watch my video, tell me next video". |
+| Video pages / forecasts | ⚠️ | Same known proposal: 0.4× usual vs 0.8× normal vs 509K vs 366K by day 30 on one reel. |
+| Packaging Lab (5 Keerthi titles) | ⚠️ / fixed | "Viewers often ask about: aunty, **ram, jaanu**" — the channel's own names; now left out. The check scored Keerthi's titles against Ram With Jaanu (no channel picked in the scenario). |
+| Ask AI ("what do viewers want next?") | ✅ | Home tour, pranks, Q&A, pets (Febbie and Marsh), travel: all real recurring requests. |
+| Comment labels (10 spot-checked) | ✅ 9/10 | Tanglish horror reactions read well ("Heart beat 100 thaandi poguthu" → positive/fear). Debatable: "Bayama iruku" on a horror video → negative. |
+
+**Technical:**
+- Runs (24 h): 34 syncs, 3 training, 2 Pulse Analyst, 4 archive readers: all green. The one cancelled run is the catch-up job, stopped by hand after its work was done (it was looping on a competitor's history; fixed in #132).
+- Alert at 15:31 UTC 4 Dec "AI stopped reading, 8,138 waiting": the old comments the catch-up had just downloaded; they were archived minutes later and coverage shows 0 unread now.
+- Database 136 MB of 500. Quota 1,103 units (4 Dec).
+- Models: Creator YouTube 58.9 % vs 58.2 % guess; Creator Instagram 57.4 % vs 53.2 %; Pulse Analyst 17 (overlap 0.18); live reader agreement 75.8 % on 3,727 comments (still paused, 84 % on confident answers).
+- Old Ram With Jaanu comments: history complete (about 97 % of what YouTube reports, most in the archive).
+- Instagram providers: ScrapeCreators, SociaVault and HikerAPI are out of free credits; Bright Data is the only working source.
+
+**Customer insight:** Kavya posts the same reels on both platforms, so "Instagram keeping up?" is a real evening question for her — and today the answer was quietly wrong: Instagram showed "0 comments" on her biggest reel of the week. A count of zero next to a 1.2M-view reel is the kind of thing that makes her stop trusting the page; "not reported" is honest until real counts come back.

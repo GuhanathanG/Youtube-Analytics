@@ -57,9 +57,12 @@ export function scoreTitle(title: string, ctx: TitleContext): TitleScore {
 }
 
 /** Most frequent meaningful words in viewer requests and questions (the audience's own vocabulary). */
-export function demandWords(texts: string[], limit = 12): string[] {
+/** Words viewers keep asking about. `names` (the channel's title and handle) are left out: viewers address the
+ *  creators by name ("ram anna", "jaanu akka"), which says nothing about what they want. */
+export function demandWords(texts: string[], limit = 12, names: string[] = []): string[] {
   const counts = new Map<string, number>();
   for (const text of texts) for (const w of titleWords(text)) counts.set(w, (counts.get(w) ?? 0) + 1);
-  return [...counts.entries()].filter(([w, n]) => n >= 2 && !/^(please|pls|plz|make|video|videos|bro|anna|akka|bhai|sir|sis|guys|can|you|next|when|will|one|also|more|tell|happened|know|want|upload|like|why|where)$/.test(w))
+  const own = new Set(names.flatMap((n) => titleWords(n.replace(/^@/, "").replace(/([a-z])([A-Z])/g, "$1 $2"))));
+  return [...counts.entries()].filter(([w, n]) => n >= 2 && !own.has(w) && !/^(please|pls|plz|make|video|videos|bro|anna|akka|bhai|sir|sis|guys|can|you|next|when|will|one|also|more|tell|happened|know|want|upload|like|why|where)$/.test(w))
     .sort((a, b) => b[1] - a[1]).slice(0, limit).map(([w]) => w);
 }
