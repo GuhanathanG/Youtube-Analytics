@@ -34,14 +34,15 @@ async function ensureTable() {
 
 /** What has worked on this channel and what its audience asks for (for scoring titles). */
 export async function titleContext(channelId: string): Promise<TitleContext & { topTitles: { title: string; outlier: number | null }[]; ideas: string[] }> {
-  const [a, questions, ideas] = await Promise.all([
+  const [a, questions, ideas, names] = await Promise.all([
     within(channelAnalytics(channelId), 12_000, null), within(unansweredQuestions(channelId, 40), 8000, []),
     within(latestInsight("ideas", channelId), 5000, null),
+    within(sql()`select title, handle from channels where id = ${channelId}`.then((r) => r.flatMap((c) => [c.title ?? "", c.handle ?? ""]) as string[]), 5000, []),
   ]);
   const ideaList = ((ideas?.data as { ideas?: { title?: string; examples?: string[] }[] } | undefined)?.ideas ?? []);
   const texts = [...questions.map((q) => q.translation || q.text), ...ideaList.flatMap((i) => [i.title ?? "", ...(i.examples ?? [])])];
   return {
-    features: a?.titleFeatures ?? [], words: a?.titleWords ?? [], demand: demandWords(texts),
+    features: a?.titleFeatures ?? [], words: a?.titleWords ?? [], demand: demandWords(texts, 12, names),
     topTitles: (a?.top ?? []).slice(0, 8).map((v) => ({ title: v.title, outlier: v.outlier })),
     ideas: ideaList.map((i) => i.title ?? "").filter(Boolean).slice(0, 8),
   };
