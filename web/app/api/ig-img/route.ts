@@ -14,18 +14,23 @@ export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("c") ?? "";
   const size = request.nextUrl.searchParams.get("s") ?? "m";
   if (!/^[A-Za-z0-9_-]{5,40}$/.test(code) || !["t", "m", "l"].includes(size)) return new Response("Bad request", { status: 400 });
-  try {
-    const res = await fetch(`https://www.instagram.com/p/${code}/media/?size=${size}`, {
-      headers: { "User-Agent": UA, Accept: "image/avif,image/webp,image/*,*/*;q=0.8" }, redirect: "follow",
-      signal: AbortSignal.timeout(10_000), cache: "no-store",
-    });
-    const type = res.headers.get("content-type") ?? "";
-    if (!res.ok || !type.startsWith("image/") || !IMAGE_HOST.test(new URL(res.url).hostname)) throw new Error(`${res.status} ${type}`);
-    const body = await res.arrayBuffer();
-    if (body.byteLength > MAX_BYTES) throw new Error("too big");
-    return new Response(body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800" } });
-  } catch {
-    // Deleted or private post, or Instagram said no: an empty frame, asked again in an hour.
-    return new Response(null, { status: 404, headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600" } });
+  // Instagram sometimes answers a burst of requests with "too many" (a redirect to its login page): one more try
+  // after a short pause usually gets the image.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 1500));
+    try {
+      const res = await fetch(`https://www.instagram.com/p/${code}/media/?size=${size}`, {
+        headers: { "User-Agent": UA, Accept: "image/avif,image/webp,image/*,*/*;q=0.8" }, redirect: "follow",
+        signal: AbortSignal.timeout(10_000), cache: "no-store",
+      });
+      const type = res.headers.get("content-type") ?? "";
+      if (!res.ok || !type.startsWith("image/") || !IMAGE_HOST.test(new URL(res.url).hostname)) throw new Error(`${res.status} ${type}`);
+      const body = await res.arrayBuffer();
+      if (body.byteLength > MAX_BYTES) throw new Error("too big");
+      return new Response(body, { headers: { "Content-Type": type, "Cache-Control": "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800" } });
+    } catch { /* try again, then give up */ }
   }
+  // Deleted or private post, or Instagram still saying no: an empty frame, asked again in 10 minutes
+  // (usually a passing rate limit, so not cached for long).
+  return new Response(null, { status: 404, headers: { "Cache-Control": "public, max-age=600, s-maxage=600" } });
 }
