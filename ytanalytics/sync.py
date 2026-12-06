@@ -466,6 +466,11 @@ class Syncer:
                 except YouTubeError as e:
                     if self._handle_comment_error(video, e):
                         break
+                    if e.reason == "processingFailure":
+                        # YouTube's own hiccup on this video (seen once, 5 Dec). This step is only a refresh of
+                        # likes and replies, so skip the video this time rather than fail the whole sync.
+                        log.warning("Engagement refresh skipped %s: %s", video.id, e)
+                        break
                     raise
                 items = data.get("items", [])
                 ids = [it["snippet"]["topLevelComment"]["id"] for it in items]
