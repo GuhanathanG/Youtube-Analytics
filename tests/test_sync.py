@@ -267,3 +267,29 @@ def test_history_left_ignores_competitors(session):
     left = session.scalar(select(func.count()).select_from(Video).join(Channel, Channel.id == Video.channel_id).where(
         *collected_channels(), Video.comments_backfilled.is_(False), Video.comments_disabled.is_(False)))
     assert left == 1
+
+
+def test_engagement_refresh_skips_a_video_youtube_cannot_process(session, settings):
+    # 5 Dec: one 400 processingFailure from YouTube on a single video failed the whole sync run.
+    from ytanalytics.db import utcnow
+    from ytanalytics.youtube import YouTubeError
+
+    yt = make_fake(session, settings)
+    yt.add_channel(CID, "@chan", n_videos=3, comments_per_video=4)
+    Syncer(session, yt, settings).add_channel("@chan")
+    run_sync(session, settings, yt=yt)
+    for v in session.scalars(select(Video)):
+        v.published_at = utcnow() - timedelta(days=2)
+        v.comments_refreshed_at = None
+    session.commit()
+    bad = yt.uploads["UU" + CID[2:]][0]
+    real = yt.list_comment_threads
+
+    def flaky(video_id, page_token=None, order="time"):
+        if video_id == bad:
+            raise YouTubeError(400, "processingFailure", "The API server failed to successfully process the request.")
+        return real(video_id, page_token, order)
+
+    yt.list_comment_threads = flaky
+    Syncer(session, yt, settings).refresh_engagement()  # no exception
+    assert all(v.comments_refreshed_at is not None for v in session.scalars(select(Video)))
