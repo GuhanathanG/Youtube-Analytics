@@ -386,11 +386,18 @@ export async function instagramTick(timeLeft: () => boolean): Promise<IgTickResu
     // Comments of posts whose comment count went up (newest posts first), or never read.
     // Same check as the profile: the profile is due on nearly every check, so comments used to never get a turn.
     // A brand-new post (never read) is fetched straight away, whatever the comment timer says.
-    const freshPost = await db`select 1 from videos where channel_id = ${id} and comment_count_checked is null and comment_count > 0
-      and not comments_disabled and published_at >= (now() at time zone 'utc') - interval '3 days' limit 1`;
+    // "Count unknown": the provider didn't report it (null), or it says 0 while we already hold comments for the post
+    // (left over from when an unreported count was saved as 0). Such recent posts are read once a day instead of
+    // waiting for a count that may never come.
+    const unknown = db`(comment_count is null or (comment_count = 0 and exists (select 1 from comments c where c.video_id = videos.id)))`;
+    const freshPost = await db`select 1 from videos where channel_id = ${id} and not comments_disabled
+      and published_at >= (now() at time zone 'utc') - interval '3 days'
+      and ((comment_count_checked is null and comment_count > 0) or (comment_count is null and comments_checked_at is null)) limit 1`;
     if (timeLeft() && (hoursSince(last?.comments_at) >= commentHours || freshPost.length)) {
-      const due = await db`select id, comment_count from videos where channel_id = ${id} and not comments_disabled and comment_count > 0
-          and (comment_count_checked is null or comment_count >= comment_count_checked + ${Number(process.env.IG_MIN_NEW_COMMENTS ?? 3)})
+      const due = await db`select id, comment_count from videos where channel_id = ${id} and not comments_disabled
+          and ((comment_count > 0 and (comment_count_checked is null or comment_count >= comment_count_checked + ${Number(process.env.IG_MIN_NEW_COMMENTS ?? 3)}))
+            or (${unknown} and published_at >= (now() at time zone 'utc') - interval '14 days'
+                and (comments_checked_at is null or comments_checked_at < (now() at time zone 'utc') - interval '24 hours')))
         order by (published_at >= (now() at time zone 'utc') - interval '30 days') desc, published_at desc nulls last
         limit ${Number(process.env.IG_POSTS_PER_RUN ?? 8)}`;
       if (!due.length) continue;

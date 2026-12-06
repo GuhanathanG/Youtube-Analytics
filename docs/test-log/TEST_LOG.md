@@ -167,3 +167,43 @@ count (above 100% because replies are counted too). No uploads missed.
 - Instagram providers: ScrapeCreators, SociaVault and HikerAPI are out of free credits; Bright Data is the only working source.
 
 **Customer insight:** Kavya posts the same reels on both platforms, so "Instagram keeping up?" is a real evening question for her — and today the answer was quietly wrong: Instagram showed "0 comments" on her biggest reel of the week. A count of zero next to a 1.2M-view reel is the kind of thing that makes her stop trusting the page; "not reported" is honest until real counts come back.
+
+### Day 9 · Sun 6 Dec · Arun (desktop) · deep dive: Models and the week
+
+**Accuracy against YouTube:** no problems. Subscribers exact (2.49M, 1.68M), video totals match (1,520 / 1,272), no uploads missed, newest videos' views within 0.4 %, comments collected 91–100 %. **Site check: 63/70**, median 0.8 s; all 7 failures are Instagram thumbnails again.
+
+| Feature | Verdict | Notes |
+|---|---|---|
+| Model Lab: score history | ✅ / fixed | Honest: magenta diamonds where a run was rejected, previous model kept. Pulse Analyst's chart read "18 % 18 % 18 %…" on every tick (two runs 0.3 pts apart); now one decimal when scores are close. |
+| Model Lab: live training | ✅ | Pulse Reader weekly retrain visibly running (step 2,910 of 6,250, about 2 h left), the rest "done" with times. |
+| Creator Model (predictions) | ⚠️ | YouTube 58.8 % vs 58.0 % "every video does the usual": still only a sliver better than the simple guess, and down 1.6 pts since the first run. Instagram improved: 58.3 % vs 52.1 % with the richer features. Live record: 33/33 day-one forecasts within 2×. |
+| Tanglish mood head | ✅ | 70.5 % vs 67.6 % for the current mood model; adopted. |
+| Pulse Reader live | ⚠️ | 75.7 % agreement on 3,801 comments; still paused on new comments (84 % on confident answers, needs 85 %). |
+| Instagram comments | ❌ / fixed | Still no new Instagram comments (1,279 / 717, same as yesterday) and "0 on Instagram" still shown. Yesterday's fix stops new zeros, but the posts saved as 0 stayed 0, and a post whose count is unknown was never due. Now recent posts with an unknown count (or 0 while we already hold comments) are read once a day, and the page says "count not reported". |
+| Instagram thumbnails | ⚠️ | 5 posts failed from Vercel; all 5 load fine from elsewhere, so it's Instagram rate-limiting Vercel's servers. The retry didn't help. Proposal: store a copy of each thumbnail when the post is first collected. |
+| Ask AI ("complaints this week") | ✅ | Dressing/glamour, public intimacy, "staged" feel: all cited from this week's 1 Dec video, Tamil and Tanglish translated well. Citations support the claims. |
+| Comment search ("audio") | ✅ | Real audio complaints first ("Audio low ha iruku BGM matum sound ha iruku"). Also surfaced viewers landing on YouTube's **English auto-dub** track — a useful find. Some noise ("audio launch"). |
+| Comment labels (10 spot-checked) | ✅ 9/10 | "நோ ட்ரெஸ்ஸஸ் கேவலம்" → negative/disgust, right. Miss: "Enga love story Ep.6…" (impatient) labelled neutral with no emotion. |
+
+**Technical:**
+- Runs (24 h): 35 syncs passed, 1 failed at 23:31 UTC: YouTube answered "400 processingFailure" for one video in the likes/replies refresh and the whole run stopped. Fixed: that video is skipped and refreshed next time. Everything else green.
+- Database 138 MB of 500. Quota 852 units (5 Dec). Coverage: every comment AI-read.
+- New uploads seen: Keerthi Shrathah "yenda ippadi maarita 😂", Deepika Venkatachalam (rival).
+
+**Customer insight:** Arun reads the Model Lab as "can I trust the forecasts?" The page answers that honestly — the YouTube model barely beats a simple guess, and it says so — but the useful number for him is the live record (33/33 day-one forecasts within 2×). That's the one to put at the top.
+
+## Week 2 summary (Days 6–9; the daily test was off 30 Nov – 2 Dec)
+
+**Trust and accuracy:** numbers vs YouTube were exact or within 0.4 % every day, no missed uploads, comments 91–100 % collected. Comment labels 9/10 on every spot check; Ask AI citations mostly support the answers (one misread nostalgia comment on Day 7). Site check 70/70 on Days 6–7, 63/70 on Days 8–9 (Instagram thumbnails only).
+
+**Most useful (as the customer):** Ask AI on complaints and requests, comment search in Tanglish, Outliers and Radar (honest multiples, real rival breakouts), the video page's first-hours reading.
+**Least useful:** Keywords and Packaging Lab (their hints were channel names and filler words until this week's fixes), YT vs IG when comparing two different creators, Instagram pages (missing comments and thumbnails).
+
+**Models:** Creator YouTube flat at ~59 % vs ~58 % guess; Creator Instagram up to 58 % vs 52 %; Tanglish head 71 % (adopted); Pulse Reader 0.746, live agreement ~76 %, paused; Pulse Analyst 17 in use (overlap 0.18). All training runs succeeded; the watchdog retried one Pulse Analyst failure.
+
+**Fixes this week (PRs #127–#134):** hydration error from a cut emoji, expired Instagram images, NUL bytes that failed 15 syncs, English listed twice, Untested/Proven keyword labels, channel names in idea and demand words, all-time chart axis, catch-up job looping on a competitor, Instagram comment counts, YouTube processingFailure crash, Model Lab axis.
+
+**Decisions needed from the owner:**
+1. **Instagram sources:** three of four free providers are out of credits; only Bright Data works and it reports no comment counts. Connecting your own accounts through Meta's free official API would give every comment (old ones too). Your call: set up Meta's API, top up a provider, or stay on Bright Data.
+2. **Forecasts disagree on one video page** (three different numbers): agree to show one forecast per video?
+3. **Instagram thumbnails:** OK to store a copy of each thumbnail when a post is collected (a little more database space)?

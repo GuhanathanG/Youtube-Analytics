@@ -95,7 +95,7 @@ export default async function VideoPage({ params, searchParams }:
             <div className="mt-5 grid grid-cols-2 gap-3">
               <Stat label="Views" value={v.view_count ?? 0} accent />
               <Stat label="Likes" value={v.like_count ?? 0} />
-              <Stat label="Comments" value={v.comments_stored} hint={v.comments_on_youtube == null ? `count not reported by ${isInstagram(id) ? "Instagram" : "YouTube"}` : `${v.comments_on_youtube.toLocaleString("en")} on ${isInstagram(id) ? "Instagram" : "YouTube"}`} />
+              <Stat label="Comments" value={v.comments_stored} hint={v.comments_on_youtube == null || (isInstagram(id) && v.comments_on_youtube === 0 && Number(v.comments_stored) > 0) ? `count not reported by ${isInstagram(id) ? "Instagram" : "YouTube"}` : `${v.comments_on_youtube.toLocaleString("en")} on ${isInstagram(id) ? "Instagram" : "YouTube"}`} />
               <Stat label="Sentiment" value={Math.round((v.avg_sentiment ?? 0) * 100)} format="signed" hint="−100 … +100" />
             </div>
             <div className="mt-5"><MixBar mix={mix} /></div>

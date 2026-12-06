@@ -27,6 +27,9 @@ export function ScoreHistory({ runs }: { runs: ModelRun[] }) {
         const first = rs[0], last = rs[rs.length - 1];
         const change = rs.length > 1 && first.score != null && last.score != null ? last.score - first.score : null;
         const hasBase = rs.some((r) => r.baseline != null);
+        // Scores a few points apart get one decimal on the axis; whole percents made every tick read "18%".
+        const vals = rs.flatMap((r) => [r.score, r.baseline]).filter((v): v is number => v != null);
+        const yFmt = vals.length && Math.max(...vals) - Math.min(...vals) < 0.05 ? (v: number) => `${(v * 100).toFixed(1)}%` : pct;
         return (
           <div key={model} className="bg-[var(--bg)] p-5 md:p-6" data-model-history={model}>
             <div className="mono" style={{ fontSize: 10.5 }}>{NAMES[model] ?? model}</div>
@@ -37,7 +40,7 @@ export function ScoreHistory({ runs }: { runs: ModelRun[] }) {
             {rs.length >= 2 ? (
               <div className="mt-3">
                 <SigChart x={rs.map((r) => r.runAt.slice(0, 10))} kind="line" kinds={["line"]} stacked={false} brush={false} height={170}
-                  zero={false} yFormat={pct} ariaLabel={`Score history for ${NAMES[model] ?? model}`} keyClass="sh-"
+                  zero={false} yFormat={yFmt} ariaLabel={`Score history for ${NAMES[model] ?? model}`} keyClass="sh-"
                   series={[{ key: "score", label: "Held-out score", color: "var(--cyan)", values: rs.map((r) => r.score), agg: "last" },
                     ...(hasBase ? [{ key: "base", label: `Compared with: ${BASELINE[model] ?? "previous"}`, color: "var(--ink-3)",
                       values: rs.map((r) => r.baseline), agg: "last" as const }] : [])]}
