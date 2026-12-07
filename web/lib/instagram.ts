@@ -1,6 +1,7 @@
 import "server-only";
 import { sql, ensureRls, ensureColumns, ensureIndex } from "./db";
 import { fetchComments, fetchPostHistory, fetchProfile, sourceKeys, sourceOrder, ALL_SOURCES, type Attempt, type IgComment, type IgPost, type IgProfile, type SourceName } from "./ig-sources";
+import { keepPostThumbs } from "./ig-thumbs";
 
 /**
  * Instagram, collected from several providers (lib/ig-sources.ts): the official API and the cheap/free
@@ -242,6 +243,9 @@ async function savePosts(channelId: string, posts: IgPost[]): Promise<number> {
       comment_count = coalesce(excluded.comment_count, videos.comment_count), stats_updated_at = excluded.stats_updated_at, comments_disabled = excluded.comments_disabled,
       tags = coalesce(excluded.tags, videos.tags), media_url = coalesce(excluded.media_url, videos.media_url)
     returning id, (xmax = 0) as inserted`;
+  // Our own copy of each picture while the provider's link is still fresh (Instagram's links expire, and its servers
+  // sometimes refuse ours later).
+  try { await keepPostThumbs(unique.map((r) => ({ code: r.id.slice(3), url: r.thumbnail_url }))); } catch { /* pictures are a bonus */ }
   // Growth over time, like YouTube (at most every 30 minutes per post).
   await db`insert into video_snapshots (video_id, taken_at, view_count, like_count, comment_count)
     select v.id, (now() at time zone 'utc'), v.view_count, v.like_count, v.comment_count from videos v

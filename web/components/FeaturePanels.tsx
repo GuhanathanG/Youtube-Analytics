@@ -82,7 +82,6 @@ export function PredictionBadge({ p }: { p: Prediction }) {
         </div>
         <div className="mt-1 text-[12.5px] text-ink-2 tabular">
           {compact(p.views)} views now{p.expected_views_now != null && ` · usual at this age ≈ ${compact(p.expected_views_now)}`}
-          {p.projected_7d != null && ` · ≈ ${compact(p.projected_7d)} by day 7`}
         </div>
         <div className="mt-1 text-[11.5px] text-ink-3">Estimate based on {p.basis}.</div>
       </div>
