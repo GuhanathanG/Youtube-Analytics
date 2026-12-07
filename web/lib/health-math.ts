@@ -39,3 +39,10 @@ export function normalizeBrand(raw: string): string | null {
   if (/^(the )?(host|creator|presenter|narrator|viewer|viewers|audience|subscribe|none|n\/a|unknown)$/i.test(name)) return null;
   return name;
 }
+
+/** The two most recent *finished* weeks (oldest first). The weekly list ends with the current week, which on a
+ *  Monday morning is a few hours old: reporting it as "last week" showed 0 comments, 0 uploads and -100 %. */
+export function lastFullWeeks<T extends { week: string }>(weekly: T[], now = new Date()): [T | undefined, T | undefined] {
+  const done = weekly.filter((w) => Date.parse(`${w.week}T00:00:00Z`) + 7 * 86400_000 <= now.getTime());
+  return [done[done.length - 2], done[done.length - 1]];
+}

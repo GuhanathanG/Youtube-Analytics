@@ -207,3 +207,25 @@ count (above 100% because replies are counted too). No uploads missed.
 1. **Instagram sources:** three of four free providers are out of credits; only Bright Data works and it reports no comment counts. Connecting your own accounts through Meta's free official API would give every comment (old ones too). Your call: set up Meta's API, top up a provider, or stay on Bright Data.
 2. **Forecasts disagree on one video page** (three different numbers): agree to show one forecast per video?
 3. **Instagram thumbnails:** OK to store a copy of each thumbnail when a post is collected (a little more database space)?
+
+### Day 10 · Mon 7 Dec · Kavya (phone, morning) · deep dive: Pulse
+
+**Accuracy against YouTube:** no problems. Subscribers exact, video totals match (1,520 / 1,272), no uploads missed, views within 0.2 %, comments 91–100 % collected. **Site check: 70/70**, median 0.8 s (the Instagram thumbnails all loaded today).
+
+| Feature | Verdict | Notes |
+|---|---|---|
+| Weekly reports (Monday alerts) | ❌ / fixed | All 7 reports said "Comments last week: **0 −100 %** · Uploads: **0**", even for Ram With Jaanu (YouTube), which had both. They're sent Monday 03:00 UTC and took the *current* week (3 hours old) as "last week". Fixed: the report and the report page use the last two finished weeks. Unit test added. The rest of each report was right: best recent video, rising topic ("Missing old Ram and Jaanu ▲92 %"), top unanswered question ("Aunty ku ena achi solunga"). |
+| Overview | ✅ | 1,140,261 comments, +4 in 24 h, mood +48, 70 % deep-read by the AI (archive included). Matches the database facts. |
+| Next move ("Ride the wave: My favourite place…") | ✅ | Right pick: the 1 Dec video is 4× usual on Instagram and the strongest of the week on YouTube. "Pin a comment, plan a follow-up" is something Kavya would do today. |
+| Ask AI ("questions I haven't answered?") | ⚠️ / fixed | Weak: said there are no persistent unanswered questions, while the weekly report found one ("what happened to aunty?"). One of 7 citations was **the creators' own comment** (@RamWithJaanu explaining a family member). Fixed: the creator's own comments are no longer used as audience evidence. One translation wrong: "ipo lam video paakurathea niruththitan" (I've stopped watching) → "why are you not making videos like that?". |
+| Instagram comments | ✅ (fix confirmed) | Flowing again after Sunday's fix: Keerthi 1,279 → 1,308, Ram with Jaanu 717 → 767. |
+| Comment labels (10 spot-checked) | ✅ 10/10 | Short Tanglish read well: "Moratu" → excitement, "Mudiyala🔥" → "can't handle it (in a good way)", "Yaruda neenga mental" → humor. |
+
+**Technical:**
+- Runs (24 h): all green (36 syncs, 4 training, 4 archive readers, Pulse Analyst, Prediction engine).
+- Alerts: "Instagram profiles is behind (8 h)" at 01:01 UTC (Bright Data is the only working source); Pulse Reader still paused (84 % on confident answers).
+- Pulse Reader's weekly retrain scored 0.737 vs 0.746 in use: **not adopted**, the old one stays (correct behaviour).
+- Creator Instagram 60.4 % vs 54.2 % guess (up again); Creator YouTube 58.4 % vs 57.7 %.
+- Database 139 MB of 500. Quota 895 units (6 Dec). Every comment AI-read.
+
+**Customer insight:** Monday's weekly report is the first thing Kavya reads, and "0 comments, −100 %" would have scared her into thinking the channel had died overnight. One wrong headline number costs more trust than a week of right ones. With the week fixed, the report's own lines ("Missing old Ram and Jaanu ▲92 %", "what happened to aunty?") are exactly the two things she'd talk about in her next video.

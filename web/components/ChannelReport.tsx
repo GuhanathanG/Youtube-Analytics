@@ -10,6 +10,7 @@ import { OutlierBadge, Trend, times } from "./AnalyticsParts";
 import { Empty, Panel } from "./ui";
 import { channelAnalytics, channelTopics, type VideoPerf } from "@/lib/analytics";
 import { brandTracker, channelHealth, unansweredQuestions } from "@/lib/creator-insights";
+import { lastFullWeeks } from "@/lib/health-math";
 import { compact, score } from "@/lib/format";
 import { channel as getChannel, latestInsight } from "@/lib/queries";
 
@@ -39,7 +40,7 @@ export async function ChannelReport({ channelId, mode, footer }: { channelId: st
     within(unansweredQuestions(channelId, 5), 15000, []), within(latestInsight("ideas", channelId), 8000, null), within(brandTracker(channelId), 15000, []),
   ]);
   if (!ch) return <Empty>Channel not found.</Empty>;
-  const [prev, last] = health.weekly.slice(-2);
+  const [prev, last] = lastFullWeeks(health.weekly);
   const rising = topics.filter((t) => (t.trend_pct ?? 0) >= 10).slice(0, 3);
   const falling = topics.filter((t) => (t.trend_pct ?? 0) <= -10).slice(0, 2);
   const ideaList = ((ideas?.data.ideas as Idea[] | undefined) ?? []).slice(0, 5);

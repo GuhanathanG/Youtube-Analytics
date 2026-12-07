@@ -2,6 +2,7 @@ import "server-only";
 import { engineFreshness } from "./freshness";
 import { sql, ensureRls } from "./db";
 import { clip } from "@/lib/clip";
+import { lastFullWeeks } from "./health-math";
 
 /**
  * 2. Alerts. Checked on every engine run; each alert is sent once (unique key).
@@ -139,7 +140,7 @@ export async function sendWeeklyReports(now = new Date()): Promise<number> {
     if (done) continue;
     const [h, a, topics, qs] = await Promise.all([channelHealth(c.id as string), channelAnalytics(c.id as string),
       channelTopics(c.id as string), unansweredQuestions(c.id as string, 1).catch(() => [])]);
-    const [prev, last] = h.weekly.slice(-2);
+    const [prev, last] = lastFullWeeks(h.weekly, now);
     const pct = (x?: number, y?: number) => (x !== undefined && y ? `${x >= y ? "+" : ""}${Math.round(((x - y) / y) * 100)}%` : "");
     const best = a.videos.filter((v) => v.outlier !== null && v.ageDays <= 10).sort((x, y) => y.outlier! - x.outlier!)[0];
     const rising = topics.filter((t) => (t.trend_pct ?? 0) >= 10)[0];
