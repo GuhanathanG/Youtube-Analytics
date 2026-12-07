@@ -338,3 +338,12 @@ assert.equal(initial(""), "");
   assert.equal(m[1].avg, 0.25);
   assert.deepEqual(mergeEnglish([{ code: "en-Latn", comments: 3, avg: null }]).map((r) => r.code), ["en"]);
 }
+
+// Weekly report on a Monday morning: the current week (hours old) is not "last week".
+{
+  const { lastFullWeeks } = await import("../lib/health-math.ts");
+  const weeks = [{ week: "2026-11-23", n: 5 }, { week: "2026-11-30", n: 9 }, { week: "2026-12-07", n: 0 }];
+  const [prev, last] = lastFullWeeks(weeks, new Date("2026-12-07T03:01:00Z"));
+  assert.equal(prev?.n, 5); assert.equal(last?.n, 9);
+  assert.equal(lastFullWeeks(weeks, new Date("2026-12-14T00:00:00Z"))[1]?.n, 0);
+}

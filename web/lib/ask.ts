@@ -55,7 +55,9 @@ export async function askComments(question: string, channelId: string | null, hi
   const convo = historyText(history);
   const days = timeWindow(question);
   // A question about a time ("this week") only gets comments from then; otherwise everything.
-  const scope = db`${channelId ? db`c.channel_id = ${channelId}` : db`true`} and ${days ? db`c.published_at >= (now() at time zone 'utc') - make_interval(days => ${days})` : db`true`}`;
+  // The creator's own comments (their replies and pinned notes) aren't audience evidence: Ask AI cited one as a viewer question.
+  const scope = db`${channelId ? db`c.channel_id = ${channelId}` : db`true`} and ${days ? db`c.published_at >= (now() at time zone 'utc') - make_interval(days => ${days})` : db`true`}
+    and (c.author_channel_id is null or c.author_channel_id <> c.channel_id)`;
   const spam = db`(c.is_spam is null or not c.is_spam)`;
   // These don't depend on the AI's search words: start them now, while the AI plans the search.
   const popularP = db`
