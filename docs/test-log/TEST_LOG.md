@@ -229,3 +229,8 @@ count (above 100% because replies are counted too). No uploads missed.
 - Database 139 MB of 500. Quota 895 units (6 Dec). Every comment AI-read.
 
 **Customer insight:** Monday's weekly report is the first thing Kavya reads, and "0 comments, −100 %" would have scared her into thinking the channel had died overnight. One wrong headline number costs more trust than a week of right ones. With the week fixed, the report's own lines ("Missing old Ram and Jaanu ▲92 %", "what happened to aunty?") are exactly the two things she'd talk about in her next video.
+
+### 7 Dec: owner's three decisions (delegated: "whatever suits the website best, without costing anything")
+1. **Instagram source:** stay on Bright Data (free; comments are flowing again since the unknown-count fix). Meta's official API stays the better long-term route (every comment, old ones too, also free) but needs the owner to create a Meta app and connect the accounts; not started.
+2. **One forecast per video:** the engine forecast (graded daily against real 30-day views: 33/33 within 2×) is the only forecast on a video page. "Early performance" keeps the measurement (views now vs usual at this age) and drops its own day-7 projection; the "rough trend" tile shows only when the engine has no forecast for the video.
+3. **Instagram thumbnails:** our own copy of each post's picture is kept in the database (`ig_thumbs`), taken when the post is collected (the provider's link is fresh then) and whenever the image route fetches one. The route serves the copy first, so Instagram's rate limits no longer leave empty frames. Small images only; a few MB of the 500 MB.

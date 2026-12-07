@@ -25,10 +25,10 @@ function Tile({ label, value, sub, note }: { label: string; value: string; sub?:
 
 const rank = (p: number | null) => (p == null ? undefined : p >= 90 ? `top ${100 - p || 1}% of this channel's videos` : `beats ${p}% of this channel's videos`);
 
-function AdvancedRow({ adv }: { adv: VideoAdvanced }) {
+function AdvancedRow({ adv, engineForecast }: { adv: VideoAdvanced; engineForecast: boolean }) {
   const early = adv.views24 !== null && adv.median24 ? adv.views24 / adv.median24 : null;
   return (
-    <div className="mt-3 grid gap-3 sm:grid-cols-3">
+    <div className={`mt-3 grid gap-3 ${engineForecast ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
       <div className="rounded-xl border border-line bg-white/[0.02] p-4">
         <div className="label">Outlier score</div>
         <div className="mt-1.5 flex items-center gap-2"><span className="font-[family-name:var(--font-display)] text-2xl font-semibold tabular text-ink">{times(adv.outlier)}</span><OutlierBadge value={adv.outlier} /></div>
@@ -39,17 +39,21 @@ function AdvancedRow({ adv }: { adv: VideoAdvanced }) {
         <div className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-semibold tabular text-ink">{adv.views24 !== null ? compact(adv.views24) : "–"}</div>
         <div className="mt-1 text-[12.5px] text-ink-2">{early !== null ? `${times(early)} the channel's usual ${compact(adv.median24)}` : "Needs a snapshot from around 24 h after upload"}</div>
       </div>
-      <div className="rounded-xl border border-line bg-white/[0.02] p-4">
-        <div className="label">View forecast</div>
-        <div className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-semibold tabular text-ink">{adv.forecast ? compact(adv.forecast.d30) : "–"}</div>
-        <div className="mt-1 text-[12.5px] text-ink-2">{adv.forecast ? `by day 30 · ${compact(adv.forecast.d7)} a week from now` : adv.ageDays >= 30 ? "Forecasts are for videos under 30 days old" : "Needs a few more hours of tracking"}</div>
-        <div className="mt-1 text-[11.5px] text-ink-3">Rough trend from this video&apos;s own view history</div>
-      </div>
+      {/* One forecast per video: the engine's (top of the page, graded against real 30-day views) when it has one;
+          this rough trend from the video's own history only when it doesn't. */}
+      {!engineForecast && (
+        <div className="rounded-xl border border-line bg-white/[0.02] p-4">
+          <div className="label">View forecast</div>
+          <div className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-semibold tabular text-ink">{adv.forecast ? compact(adv.forecast.d30) : "–"}</div>
+          <div className="mt-1 text-[12.5px] text-ink-2">{adv.forecast ? `by day 30 · ${compact(adv.forecast.d7)} a week from now` : adv.ageDays >= 30 ? "Forecasts are for videos under 30 days old" : "Needs a few more hours of tracking"}</div>
+          <div className="mt-1 text-[11.5px] text-ink-3">Rough trend from this video&apos;s own view history</div>
+        </div>
+      )}
     </div>
   );
 }
 
-export function PerformancePanel({ perf, adv }: { perf: Performance; adv?: VideoAdvanced | null }) {
+export function PerformancePanel({ perf, adv, engineForecast = false }: { perf: Performance; adv?: VideoAdvanced | null; engineForecast?: boolean }) {
   return (
     <Panel title="Performance" subtitle="Compared with this channel's other videos (older than 3 days)">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -63,7 +67,7 @@ export function PerformancePanel({ perf, adv }: { perf: Performance; adv?: Video
           sub={perf.dislike_ratio != null ? `${pct(perf.dislike_ratio)} of all ratings` : "no estimate available"}
           note="Community estimate from Return YouTube Dislike; YouTube hides real dislikes" />
       </div>
-      {adv && <AdvancedRow adv={adv} />}
+      {adv && <AdvancedRow adv={adv} engineForecast={engineForecast} />}
       <p className="mt-3 flex items-start gap-2 text-[12px] text-ink-3"><Info size={13} className="mt-0.5 shrink-0" />
         Shares, watch time and audience retention are only visible to the channel's owner, so YouTube doesn't provide them for other creators' videos.</p>
     </Panel>

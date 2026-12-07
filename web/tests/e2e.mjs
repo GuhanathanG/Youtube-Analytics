@@ -402,7 +402,7 @@ try {
     ["Shorts vs long videos", "Breakout videos", "When uploads do best", "Title styles", "New vs returning commenters", "Languages over time", "Audio quality complaints"].filter((t) => !an.includes(t)).join(", "));
   check("rising topic shows its trend", /▲(<!-- -->)?\s*(<!-- -->)?140(<!-- -->)?%/.test(an), (an.match(/.{60}▲.{60}/) ?? ["no ▲"])[0]);
   const vpAdv = await (await get("/videos/livevid0001")).text();
-  check("video page shows outlier score, first 24 hours and forecast", vpAdv.includes("Outlier score") && vpAdv.includes("First 24 hours") && vpAdv.includes("View forecast"));
+  check("video page shows outlier score, first 24 hours and one forecast", vpAdv.includes("Outlier score") && vpAdv.includes("First 24 hours") && (vpAdv.includes("View forecast") || vpAdv.includes("Engine forecast")));
 
   // Instagram (via a stand-in Apify): add an account, get profile + posts, then comments read by the AI
   await db`insert into channel_requests (query, status, created_at) values ('ig:pulsecreator', 'pending', now())`;
