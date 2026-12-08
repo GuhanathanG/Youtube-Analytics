@@ -2,7 +2,7 @@
 
 The daily review runs unattended, so it must not need anyone to approve database access: the GitHub job (which already
 holds the database secret) gathers what the review checks, and the review only reads the artifact. Small queries only
-(free-plan egress): 10 sample comments, the newest insights, model scores, alerts, sizes and coverage.
+(free-plan egress): 10 sample comments, the newest insights, model scores, alerts, sizes, coverage and Instagram collection.
 """
 from __future__ import annotations
 
@@ -32,6 +32,15 @@ QUERIES = {
         count(c.id) filter (where c.analyzed_at is null) as not_analyzed, count(c.id) filter (where c.ai_at is null) as not_ai_read
         from channels ch left join comments c on c.channel_id = ch.id
         where ch.active and coalesce(ch.role, '') not in ('competitor', 'training') group by ch.title, ch.platform""",
+    # Instagram collection per account: when its profile was last read, and the newest errors (which provider, why).
+    "instagram_accounts": """select c.id, c.title, max(r.started_at) filter (where r.kind = 'details' and r.status = 'SUCCEEDED') as last_profile,
+        max(r.started_at) filter (where r.kind = 'comments' and r.status = 'SUCCEEDED') as last_comments,
+        count(*) filter (where r.started_at > now() - interval '1 day') as runs_24h,
+        count(*) filter (where r.started_at > now() - interval '1 day' and r.status <> 'SUCCEEDED') as failed_24h
+        from channels c left join ig_runs r on r.channel_id = c.id
+        where c.active and c.platform = 'instagram' group by c.id, c.title order by last_profile nulls first""",
+    "instagram_errors": """select channel_id, kind, source, status, started_at, left(error, 200) as error from ig_runs
+        where started_at > now() - interval '2 days' and status <> 'SUCCEEDED' order by started_at desc limit 12""",
     "reader_live_14d": """select count(*) as compared, round(avg((reader_mood = sentiment)::int)::numeric, 3) as agreement
         from comments where reader_mood is not null and sentiment_source = 'ai' and ai_at > now() - interval '14 days'""",
 }

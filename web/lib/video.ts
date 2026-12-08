@@ -282,6 +282,8 @@ export async function commentMoments(videoId: string, durationS: number): Promis
 /* ================================================================== performance vs the channel */
 export type Performance = {
   views: number; likes: number; comments: number; age_days: number;
+  /** False when the platform didn't report a comment count (Instagram via some providers): no rate is shown then. */
+  comments_known: boolean;
   like_rate: number | null; comment_rate: number | null; views_per_day: number | null;
   channel: { like_rate: number | null; comment_rate: number | null; views: number | null };
   percentile: { views: number | null; like_rate: number | null; comment_rate: number | null };
@@ -300,6 +302,7 @@ export async function performance(videoId: string): Promise<Performance | null> 
     select v.*, extract(epoch from ((now() at time zone 'utc') - v.published_at)) / 86400 as age_days from videos v where v.id = ${videoId}`;
   if (!v) return null;
   const views = Number(v.view_count ?? 0), likes = Number(v.like_count ?? 0), comments = Number(v.comment_count ?? 0);
+  const commentsKnown = v.comment_count != null;
   const [ch] = await db`
     with vs as (select view_count::float8 as views,
                   case when view_count > 0 then like_count::float8 / view_count end as lr,
@@ -334,10 +337,10 @@ export async function performance(videoId: string): Promise<Performance | null> 
   }
   const age = Math.max(Number(v.age_days ?? 0), 0.01);
   return {
-    views, likes, comments, age_days: age,
-    like_rate: views ? likes / views : null, comment_rate: views ? comments / views : null, views_per_day: age >= 1 ? views / age : null, // under a day old, a per-day rate is a wild extrapolation
+    views, likes, comments, comments_known: commentsKnown, age_days: age,
+    like_rate: views ? likes / views : null, comment_rate: views && commentsKnown ? comments / views : null, views_per_day: age >= 1 ? views / age : null, // under a day old, a per-day rate is a wild extrapolation
     channel: { like_rate: (ch?.lr as number) ?? null, comment_rate: (ch?.cr as number) ?? null, views: (ch?.views as number) ?? null },
-    percentile: { views: pct(ch?.v_below), like_rate: pct(ch?.lr_below), comment_rate: pct(ch?.cr_below) },
+    percentile: { views: pct(ch?.v_below), like_rate: pct(ch?.lr_below), comment_rate: commentsKnown ? pct(ch?.cr_below) : null },
     dislikes_estimate: dislikes, dislike_ratio: dislikes != null && likes + dislikes > 0 ? dislikes / (likes + dislikes) : null,
     meta: {
       tags: v.tags ? String(v.tags).split("|").filter(Boolean).slice(0, 30) : [],
