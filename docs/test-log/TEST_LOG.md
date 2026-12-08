@@ -234,3 +234,24 @@ count (above 100% because replies are counted too). No uploads missed.
 1. **Instagram source:** stay on Bright Data (free; comments are flowing again since the unknown-count fix). Meta's official API stays the better long-term route (every comment, old ones too, also free) but needs the owner to create a Meta app and connect the accounts; not started.
 2. **One forecast per video:** the engine forecast (graded daily against real 30-day views: 33/33 within 2×) is the only forecast on a video page. "Early performance" keeps the measurement (views now vs usual at this age) and drops its own day-7 projection; the "rough trend" tile shows only when the engine has no forecast for the video.
 3. **Instagram thumbnails:** our own copy of each post's picture is kept in the database (`ig_thumbs`), taken when the post is collected (the provider's link is fresh then) and whenever the image route fetches one. The route serves the copy first, so Instagram's rate limits no longer leave empty frames. Small images only; a few MB of the 500 MB.
+
+### Day 11 · Tue 8 Dec · Kavya (desktop, midday) · deep dive: Audience
+
+**Accuracy against YouTube:** no problems. Subscribers exact (2.49 M / 1.68 M), video totals match (1,520 / 1,273), no uploads missed, views within 0.1 %, comments 92–100 % collected. **Site check: 68/70**, median 1.0 s. Both failures are one Instagram post page (below).
+
+| Feature | Verdict | Notes |
+|---|---|---|
+| Comments explorer + search "romba" | ✅ | Mood split 49 / 31 / 20 % (90 days), mood river to 8 Dec, language filter lists Tanglish 22,347, English 21,826, Tamil 978. Search answered in 8 s (slowest page of the day apart from the one below, ~5–6 s on both devices). |
+| Comment labels (10 spot-checked) | ✅ 10/10 | "road enga eruku 😂" → "Where is the road?", humor ✓. "Vtla erunthe pandra business tips kudega" → home-business tips, question + request ✓. "Anyone again in 2025" → question ✓. |
+| Ask AI ("Which recent video got the warmest comments, and why?") | ✅ | "My favourite place…" (1 Dec), and the 4 cited comments say exactly what the answer claims: partner wishes (115 likes), "match made in heaven", and the "old Ram and Jaanu… corona time videos" nostalgia, translated right. |
+| Insight (Keerthi Instagram ideas) | ✅ 4/5 | "Product links" (14 requests: "Lipstick link", "Dress link") and "saree try-on" are real and actionable. The sunscreen idea rests on one comment (162 likes, so it fits). |
+| Instagram post page "My favourite place…" | ❌ / fixed | Took ~70 s to load on desktop and phone (it opened in under 1.2 s on Days 8–10; the morning action timed out at 30 s too). The page itself rendered. Its large picture, served by our image route, held the browser's "load" up, because the route had no overall deadline. Fixed: every step (stored copy, Instagram, saving the copy) now has its own deadline, ~12 s at worst, then the next fallback. |
+| Comment rate when Instagram doesn't report a count | ⚠️ / fixed | "Surprise Surpriseee!" said "Comment rate 0.00 % · 0 comments · beats 10 %" under a header saying "count not reported by Instagram". It now says "–" and "count not reported". |
+
+**Technical:**
+- Runs (24 h): all green (36+ syncs, training channels, archive readers); no run failures.
+- Alerts: **"Instagram profiles is behind" growing every 6 h (13 h → 19 h → 25 h → 31 h)**: at least one Instagram account's profile hasn't been read since about 6 Dec. Comments still arrive (Keerthi 1,308, Ram with Jaanu 766). Pulse Reader still paused (84 %). The review artifact didn't show which account or provider, so the daily facts now include each Instagram account's last profile read and the last 2 days' failed Instagram runs; tomorrow's review will name the cause.
+- Models: Creator YouTube 58.4 % vs 57.7 %, Creator Instagram 60.4 % vs 54.2 %; Pulse Reader live agreement 75.7 %. Live forecast record: 97 % of 37 day-one forecasts within 2×.
+- Database 141 MB of 500. Quota 928 units (7 Dec). Every comment AI-read.
+
+**Customer insight:** at midday Kavya wants to know what her audience is asking for, and today the answers were all concrete: "lipstick link", "dress link", "saree look", "old Ram and Jaanu". The product-link requests (14) are money she's leaving on the table: a pinned comment or a link sticker answers them in a minute.

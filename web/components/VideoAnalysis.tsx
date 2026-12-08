@@ -61,7 +61,8 @@ export function PerformancePanel({ perf, adv, engineForecast = false }: { perf: 
           note={perf.views_per_day ? `${compact(perf.views_per_day)} per day since upload` : `in the first ${Math.max(1, Math.round(perf.age_days * 24))} h`} />
         <Tile label="Like rate" value={pct(perf.like_rate, 2)} sub={`${compact(perf.likes)} likes · channel usual ${pct(perf.channel.like_rate, 2)}`}
           note={rank(perf.percentile.like_rate)} />
-        <Tile label="Comment rate" value={pct(perf.comment_rate, 2)} sub={`${compact(perf.comments)} comments · usual ${pct(perf.channel.comment_rate, 2)}`}
+        <Tile label="Comment rate" value={pct(perf.comment_rate, 2)} sub={perf.comments_known === false ? `count not reported · usual ${pct(perf.channel.comment_rate, 2)}`
+          : `${compact(perf.comments)} comments · usual ${pct(perf.channel.comment_rate, 2)}`}
           note={rank(perf.percentile.comment_rate)} />
         <Tile label="Dislikes (estimate)" value={perf.dislikes_estimate != null ? compact(perf.dislikes_estimate) : "–"}
           sub={perf.dislike_ratio != null ? `${pct(perf.dislike_ratio)} of all ratings` : "no estimate available"}
